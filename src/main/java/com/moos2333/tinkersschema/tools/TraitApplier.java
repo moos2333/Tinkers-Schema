@@ -4,6 +4,8 @@ import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.LoaderState;
 import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.modifiers.IModifier;
 import slimeknights.tconstruct.library.traits.ITrait;
@@ -35,7 +37,7 @@ public final class TraitApplier {
             ITrait trait = resolve(name);
             if (trait != null) {
                 ToolBuilder.addTrait(root, trait, resolveColor(colors, name));
-            } else {
+            } else if (Loader.instance().hasReachedState(LoaderState.AVAILABLE)) {
                 TinkersSchema.LOGGER.warn("Unknown trait '{}' in tool '{}'", name, config.getId());
             }
         }
