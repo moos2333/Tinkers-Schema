@@ -4,9 +4,14 @@ import com.google.common.collect.ImmutableList;
 import com.moos2333.tinkersschema.config.MaterialResolver;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import slimeknights.tconstruct.library.materials.Material;
@@ -25,12 +30,14 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     private final Set<net.minecraft.block.material.Material> effectiveMaterials;
     private final int[] aoeRange;
     private final int[] repairParts;
+    private final Abilities abilities;
 
     public DynamicAoeTool(ToolConfig config) {
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
         this.effectiveMaterials = MaterialResolver.resolve(config.getEffectiveMaterials());
         this.repairParts = DynamicTool.sanitizeRepairParts(config, DEFAULT_REPAIR_PARTS);
+        this.abilities = Abilities.from(config);
 
         int[] range = config.getAoeRange();
         this.aoeRange = (range != null && range.length >= 3) ? range : new int[]{1, 1, 1};
@@ -79,6 +86,22 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     @Override
     public float getRepairModifierForPart(int index) {
         return DynamicTool.super.getRepairModifierForPart(index);
+    }
+
+    @Override
+    public boolean dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage) {
+        boolean hit = super.dealDamage(stack, attacker, target, damage);
+        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage);
+        return hit;
+    }
+
+    @Override
+    public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
+                                      EnumFacing facing, float hitX, float hitY, float hitZ) {
+        EnumActionResult result = super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+        return abilities != null && result != EnumActionResult.SUCCESS
+                ? abilities.onItemUse(player.getHeldItem(hand), player, world, pos, hand, facing, hitX, hitY, hitZ)
+                : result;
     }
 
     @Override

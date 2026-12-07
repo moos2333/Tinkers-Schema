@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Tool configs can now enable a sweeping attack with its own radius and damage multiplier. The ability works on every tool type, and tools without it keep their previous behaviour. A multiplier of 0 deals the same single point of damage as the Tinkers' Construct broadsword.
+- Tool configs can also enable tilling and path-making through `till` and `path`. Both work on every tool type, affect an adjustable area, and keep the vanilla hoe and shovel behaviour along with their other mods' hooks.
+
 ## 0.4.0
 
 - Tool assets can now live in `config/tinkersschema/resources/`, so a custom tool no longer needs Resource Loader to supply its model, textures or name. Resource Loader still works if you already use it.

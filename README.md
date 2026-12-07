@@ -55,6 +55,11 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
   "traits": ["splintering"],
   "repairParts": [1, 2],
   "repairModifiers": { "1": 1.5, "2": 1.5 },
+  "abilities": {
+    "sweep": { "radius": 1.0, "damageMultiplier": 0.33 },
+    "till": { "radius": 1 },
+    "path": { "radius": 1 }
+  },
   "parts": [
     { "type": "handle", "item": "tconstruct:tool_rod" },
     { "type": "head",   "item": "tconstruct:bow_limb" },
@@ -95,6 +100,24 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 | `throwSpeed` | No | Launch speed for `thrown`, defaults to `2.1` |
 | `cooldown` | No | Ticks between throws for `thrown`, defaults to `4` |
 | `durabilityPerAmmo` | No | Durability per shot for `thrown` and `ammo`, defaults to `10` |
+| `abilities` | No | Optional abilities: `sweep`, `till`, `path`; available on every tool type |
+
+### Abilities
+
+Abilities are opt-in. Adding a block enables it, and a tool without any ability block adds one null check to the hit and block-interaction paths. All three abilities work on every tool type.
+
+`abilities.sweep` uses the same preconditions as the Tinkers' Construct broadsword: a recovered attack cooldown, grounded, not sprinting, not falling, and enough swing movement. The same target rules apply: the attacker, the main target, and same-team entities are skipped, and entities farther than 3 blocks are ignored. Extra targets receive knockback, the sweep sound, and the player's sweep particles. Traits are not applied to extra targets and each extra target costs no durability, matching the broadsword. A radius of `1.0` matches the broadsword exactly: one block of horizontal reach and a quarter block vertically.
+
+| Field | Default | Description |
+|---|---|---|
+| `radius` | `1.0` | Horizontal expansion of the main target's bounding box, capped at `8.0`; vertical expansion stays at `0.25` |
+| `damageMultiplier` | `0.0` | `0.0` deals a flat 1 point of damage, as the broadsword does; values above `0` deal that fraction of the main hit, capped at `1.0` |
+
+`abilities.till` turns soil into farmland and `abilities.path` turns grass into a grass path when a block is right-clicked. Both delegate the block conversion to the vanilla iron hoe and iron shovel, so other mods' hoe and shovel hooks still apply, and both use the Tinkers' Construct durability path with a single durability cost per use. Tinkers' Construct's own `OnMattockHoe` and `OnShovelMakePath` events fire on success.
+
+| Field | Default | Description |
+|---|---|---|
+| `radius` | `1` | Extra blocks converted around the clicked block, capped at `4`; `0` converts only the clicked block |
 
 ## Assets
 

@@ -1,7 +1,16 @@
 package com.moos2333.tinkersschema.tools;
 
 import com.moos2333.tinkersschema.config.ToolConfig;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import slimeknights.tconstruct.library.materials.Material;
 import slimeknights.tconstruct.library.tools.SwordCore;
 import slimeknights.tconstruct.library.tools.ToolNBT;
@@ -14,11 +23,13 @@ public class DynamicSword extends SwordCore implements DynamicTool {
 
     private final ToolConfig config;
     private final int[] repairParts;
+    private final Abilities abilities;
 
     public DynamicSword(ToolConfig config) {
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
         this.repairParts = DynamicTool.sanitizeRepairParts(config, DEFAULT_REPAIR_PARTS);
+        this.abilities = Abilities.from(config);
         setRegistryName(config.getResourceLocation());
         setTranslationKey(config.getTranslationKey());
         addCategory(resolveCategories());
@@ -50,6 +61,22 @@ public class DynamicSword extends SwordCore implements DynamicTool {
     @Override
     public float getRepairModifierForPart(int index) {
         return DynamicTool.super.getRepairModifierForPart(index);
+    }
+
+    @Override
+    public boolean dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage) {
+        boolean hit = super.dealDamage(stack, attacker, target, damage);
+        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage);
+        return hit;
+    }
+
+    @Override
+    public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
+                                      EnumFacing facing, float hitX, float hitY, float hitZ) {
+        EnumActionResult result = super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+        return abilities != null && result != EnumActionResult.SUCCESS
+                ? abilities.onItemUse(player.getHeldItem(hand), player, world, pos, hand, facing, hitX, hitY, hitZ)
+                : result;
     }
 
     @Override

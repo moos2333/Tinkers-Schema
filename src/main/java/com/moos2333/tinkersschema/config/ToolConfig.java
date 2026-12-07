@@ -9,6 +9,8 @@ import java.util.Map;
 public class ToolConfig {
 
     private static final StatsConfig DEFAULT_STATS = new StatsConfig();
+    private static final float MAX_SWEEP_RADIUS = 8.0f;
+    private static final int MAX_GROUND_RADIUS = 4;
 
     private String id;
     private String tooltype;
@@ -37,6 +39,7 @@ public class ToolConfig {
     private int durabilityPerAmmo = 10;
 
     private StatsConfig stats = new StatsConfig();
+    private AbilitiesConfig abilities;
 
     private transient ResourceLocation cachedLocation;
 
@@ -67,6 +70,7 @@ public class ToolConfig {
     public int getDurabilityPerAmmo() { return durabilityPerAmmo; }
 
     public StatsConfig getStats() { return stats != null ? stats : DEFAULT_STATS; }
+    public AbilitiesConfig getAbilities() { return abilities; }
 
     public ResourceLocation getResourceLocation() {
         if (cachedLocation == null) {
@@ -90,6 +94,30 @@ public class ToolConfig {
         private String item;
         public String getType() { return type; }
         public String getItem() { return item; }
+    }
+
+    public static class AbilitiesConfig {
+        private SweepConfig sweep;
+        private GroundConfig till;
+        private GroundConfig path;
+
+        public SweepConfig getSweep() { return sweep; }
+        public GroundConfig getTill() { return till; }
+        public GroundConfig getPath() { return path; }
+    }
+
+    public static class GroundConfig {
+        private int radius = 1;
+
+        public int getRadius() { return Math.max(0, Math.min(radius, MAX_GROUND_RADIUS)); }
+    }
+
+    public static class SweepConfig {
+        private float radius = 1.0f;
+        private float damageMultiplier;
+
+        public float getRadius() { return Math.max(0f, Math.min(radius, MAX_SWEEP_RADIUS)); }
+        public float getDamageMultiplier() { return Math.max(0f, Math.min(damageMultiplier, 1f)); }
     }
 
     public static class StatsConfig {
