@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Swords and harvest tools can now hold right-click to charge a release ability: a forward lunge, a ranged slam, or a leap. The charge time, minimum charge, strength, range and cooldown are all configurable, and the slam damage applies the tool's traits.
+- Swords and harvest tools can now shear sheep and other shearable entities through `abilities.shear`, collecting drops with the tool's fortune level.
+- When `till` and `path` are both configured, right-clicking grass now makes a grass path first, and a second right-click tills that path into farmland.
+
 ## 0.5.0
 
 - Tool configs can now enable a sweeping attack with its own radius and damage multiplier. The ability works on every tool type, and tools without it keep their previous behaviour. A multiplier of 0 deals the same single point of damage as the Tinkers' Construct broadsword.

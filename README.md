@@ -58,7 +58,8 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
   "abilities": {
     "sweep": { "radius": 1.0, "damageMultiplier": 0.33 },
     "till": { "radius": 1 },
-    "path": { "radius": 1 }
+    "path": { "radius": 1 },
+    "rightClick": { "type": "lunge", "chargeTime": 20, "power": 1.0 }
   },
   "parts": [
     { "type": "handle", "item": "tconstruct:tool_rod" },
@@ -100,7 +101,7 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 | `throwSpeed` | No | Launch speed for `thrown`, defaults to `2.1` |
 | `cooldown` | No | Ticks between throws for `thrown`, defaults to `4` |
 | `durabilityPerAmmo` | No | Durability per shot for `thrown` and `ammo`, defaults to `10` |
-| `abilities` | No | Optional abilities: `sweep`, `till`, `path`; available on every tool type |
+| `abilities` | No | Optional abilities: `sweep`, `till`, `path` on every tool type; `rightClick` and `shear` on `sword` and `harvest` |
 
 ### Abilities
 
@@ -118,6 +119,19 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 | Field | Default | Description |
 |---|---|---|
 | `radius` | `1` | Extra blocks converted around the clicked block, capped at `4`; `0` converts only the clicked block |
+
+`abilities.rightClick` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, and `boost` pushes the player forward while grounded. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
+
+| Field | Default | Description |
+|---|---|---|
+| `type` | — | `lunge`, `slam` or `boost`; any other value leaves the ability off |
+| `chargeTime` | `30` | Ticks for a full charge, capped at `72000` |
+| `minCharge` | `5` | Ticks needed before the effect fires, capped at `chargeTime` |
+| `power` | `1.0` | Effect strength, capped at `10.0` |
+| `range` | `3.2` | Reach of the `slam` raytrace, capped at `16.0` |
+| `cooldown` | `20` | Item cooldown ticks after release, capped at `600` |
+
+`abilities.shear` right-clicks an `IShearable` entity such as a sheep to collect its drops, using the tool's fortune level and costing one durability. It is available on `sword` and `harvest` tools only. When `path` and `till` are both configured, the first right-click on grass makes a grass path and the second tills that path into farmland, costing one durability per conversion.
 
 ## Assets
 

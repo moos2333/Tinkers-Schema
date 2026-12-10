@@ -82,7 +82,7 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     @Override
     public boolean dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage) {
         boolean hit = super.dealDamage(stack, attacker, target, damage);
-        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage);
+        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage, hit);
         return hit;
     }
 

@@ -4,8 +4,10 @@ import com.moos2333.tinkersschema.config.ToolConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -66,7 +68,7 @@ public class DynamicSword extends SwordCore implements DynamicTool {
     @Override
     public boolean dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage) {
         boolean hit = super.dealDamage(stack, attacker, target, damage);
-        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage);
+        if (abilities != null) abilities.dealDamage(stack, attacker, target, damage, hit);
         return hit;
     }
 
@@ -77,6 +79,39 @@ public class DynamicSword extends SwordCore implements DynamicTool {
         return abilities != null && result != EnumActionResult.SUCCESS
                 ? abilities.onItemUse(player.getHeldItem(hand), player, world, pos, hand, facing, hitX, hitY, hitZ)
                 : result;
+    }
+
+    @Override
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+        return abilities != null && abilities.hasRightClick()
+                ? abilities.onItemRightClick(player.getHeldItem(hand), player, world, hand)
+                : super.onItemRightClick(world, player, hand);
+    }
+
+    @Override
+    public EnumAction getItemUseAction(ItemStack stack) {
+        return abilities != null && abilities.hasRightClick()
+                ? abilities.getItemUseAction() : super.getItemUseAction(stack);
+    }
+
+    @Override
+    public int getMaxItemUseDuration(ItemStack stack) {
+        return abilities != null && abilities.hasRightClick()
+                ? abilities.getMaxItemUseDuration() : super.getMaxItemUseDuration(stack);
+    }
+
+    @Override
+    public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase entity, int remaining) {
+        if (abilities != null && abilities.hasRightClick()) {
+            abilities.onPlayerStoppedUsing(stack, world, entity, remaining);
+        }
+        super.onPlayerStoppedUsing(stack, world, entity, remaining);
+    }
+
+    @Override
+    public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase target, EnumHand hand) {
+        return (abilities != null && abilities.itemInteractionForEntity(stack, player, target, hand))
+                || super.itemInteractionForEntity(stack, player, target, hand);
     }
 
     @Override

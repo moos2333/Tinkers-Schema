@@ -11,6 +11,7 @@ public class ToolConfig {
     private static final StatsConfig DEFAULT_STATS = new StatsConfig();
     private static final float MAX_SWEEP_RADIUS = 8.0f;
     private static final int MAX_GROUND_RADIUS = 4;
+    private static final int MAX_CHARGE_TIME = 72000;
 
     private String id;
     private String tooltype;
@@ -100,10 +101,33 @@ public class ToolConfig {
         private SweepConfig sweep;
         private GroundConfig till;
         private GroundConfig path;
+        private RightClickConfig rightClick;
+        private ShearConfig shear;
 
         public SweepConfig getSweep() { return sweep; }
         public GroundConfig getTill() { return till; }
         public GroundConfig getPath() { return path; }
+        public RightClickConfig getRightClick() { return rightClick; }
+        public ShearConfig getShear() { return shear; }
+    }
+
+    public static class ShearConfig {
+    }
+
+    public static class RightClickConfig {
+        private String type;
+        private int chargeTime = 30;
+        private int minCharge = 5;
+        private float power = 1.0f;
+        private int cooldown = 20;
+        private float range = 3.2f;
+
+        public String getType() { return type; }
+        public int getChargeTime() { return Math.max(1, Math.min(chargeTime, MAX_CHARGE_TIME)); }
+        public int getMinCharge() { return Math.max(1, Math.min(minCharge, getChargeTime())); }
+        public float getPower() { return Math.max(0f, Math.min(power, 10f)); }
+        public int getCooldown() { return Math.max(0, Math.min(cooldown, 600)); }
+        public float getRange() { return Math.max(0.5f, Math.min(range, 16f)); }
     }
 
     public static class GroundConfig {
