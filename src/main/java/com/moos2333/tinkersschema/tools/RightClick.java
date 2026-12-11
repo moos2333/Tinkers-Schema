@@ -67,7 +67,7 @@ public final class RightClick {
                 slam(stack, world, entity, ratio);
                 break;
             case BOOST:
-                boost(world, entity, ratio);
+                boost(stack, world, entity, ratio);
                 break;
             default:
                 lunge(stack, world, entity, ratio, charged);
@@ -144,7 +144,7 @@ public final class RightClick {
         }
     }
 
-    private void boost(World world, EntityLivingBase entity, float ratio) {
+    private void boost(ItemStack stack, World world, EntityLivingBase entity, float ratio) {
         if (!(entity instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) entity;
         if (!player.onGround) return;
@@ -153,7 +153,7 @@ public final class RightClick {
         player.motionX = -look.x * speed;
         player.motionY = 0.2d + speed * 0.1d;
         player.motionZ = -look.z * speed;
-        applyCooldown(player.getHeldItem(EnumHand.MAIN_HAND), player);
+        applyCooldown(stack, player);
     }
 
     private void applyCooldown(ItemStack stack, EntityPlayer player) {

@@ -40,6 +40,7 @@ public final class Shear {
             ToolHelper.damageTool(stack, 1, player);
         }
         player.swingArm(hand);
+        player.spawnSweepParticles();
         return true;
     }
 }
