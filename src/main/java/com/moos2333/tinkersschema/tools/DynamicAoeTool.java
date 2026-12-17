@@ -29,6 +29,7 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     private static final int[] DEFAULT_REPAIR_PARTS = {1};
 
     private final ToolConfig config;
+    private final ToolConfig.StatsConfig stats;
     private final Set<net.minecraft.block.material.Material> effectiveMaterials;
     private final int[] aoeRange;
     private final int[] repairParts;
@@ -37,6 +38,7 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     public DynamicAoeTool(ToolConfig config) {
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
+        this.stats = config.getStats();
         this.effectiveMaterials = MaterialResolver.resolve(config.getEffectiveMaterials());
         this.repairParts = DynamicTool.sanitizeRepairParts(config, DEFAULT_REPAIR_PARTS);
         this.abilities = Abilities.from(config);
@@ -66,19 +68,19 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     }
 
     @Override
-    public float damagePotential() { return config.getStats().getDamagePotential(); }
+    public float damagePotential() { return stats.getDamagePotential(); }
 
     @Override
-    public double attackSpeed() { return config.getStats().getAttackSpeed(); }
+    public double attackSpeed() { return stats.getAttackSpeed(); }
 
     @Override
-    public float knockback() { return config.getStats().getKnockback(); }
+    public float knockback() { return stats.getKnockback(); }
 
     @Override
-    public float miningSpeedModifier() { return config.getStats().getMiningSpeedModifier(); }
+    public float miningSpeedModifier() { return stats.getMiningSpeedModifier(); }
 
     @Override
-    public float damageCutoff() { return config.getStats().getDamageCutoff(); }
+    public float damageCutoff() { return stats.getDamageCutoff(); }
 
     @Override
     public int[] getRepairParts() {
@@ -108,26 +110,30 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
 
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
-        return abilities != null && abilities.hasRightClick()
+        if (abilities != null && hand == EnumHand.OFF_HAND && abilities.hasOffhand()) {
+            ActionResult<ItemStack> result = abilities.onOffhandRightClick(player.getHeldItem(hand), player, world, hand);
+            if (result != null) return result;
+        }
+        return abilities != null && abilities.hasCharge()
                 ? abilities.onItemRightClick(player.getHeldItem(hand), player, world, hand)
                 : super.onItemRightClick(world, player, hand);
     }
 
     @Override
     public EnumAction getItemUseAction(ItemStack stack) {
-        return abilities != null && abilities.hasRightClick()
+        return abilities != null && abilities.hasCharge()
                 ? abilities.getItemUseAction() : super.getItemUseAction(stack);
     }
 
     @Override
     public int getMaxItemUseDuration(ItemStack stack) {
-        return abilities != null && abilities.hasRightClick()
+        return abilities != null && abilities.hasCharge()
                 ? abilities.getMaxItemUseDuration() : super.getMaxItemUseDuration(stack);
     }
 
     @Override
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase entity, int remaining) {
-        if (abilities != null && abilities.hasRightClick()) {
+        if (abilities != null && abilities.hasCharge()) {
             abilities.onPlayerStoppedUsing(stack, world, entity, remaining);
         }
         super.onPlayerStoppedUsing(stack, world, entity, remaining);
@@ -140,6 +146,12 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     }
 
     @Override
+    public boolean canDisableShield(ItemStack stack, ItemStack shield, EntityLivingBase entity, EntityLivingBase attacker) {
+        return (abilities != null && abilities.canDisableShield())
+                || super.canDisableShield(stack, shield, entity, attacker);
+    }
+
+    @Override
     public void addMaterialTraits(NBTTagCompound root, List<Material> materials) {
         super.addMaterialTraits(root, materials);
         TraitApplier.apply(config, root);
@@ -147,7 +159,7 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
 
     @Override
     protected ToolNBT buildTagData(List<Material> materials) {
-        ToolNBT data = ToolNbtBuilder.build(config.getStats(), requiredComponents, materials);
+        ToolNBT data = ToolNbtBuilder.build(stats, requiredComponents, materials);
         applyModifiers(data);
         return data;
     }

@@ -1,5 +1,6 @@
 package com.moos2333.tinkersschema.tools;
 
+import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -16,17 +17,19 @@ import net.minecraft.world.World;
 public final class Abilities {
 
     private final Sweep sweep;
-    private final Till till;
-    private final Till path;
-    private final RightClick rightClick;
+    private final Ground ground;
+    private final Charge charge;
+    private final Offhand offhand;
     private final Shear shear;
+    private final boolean disableShield;
 
-    private Abilities(Sweep sweep, Till till, Till path, RightClick rightClick, Shear shear) {
+    private Abilities(Sweep sweep, Ground ground, Charge charge, Offhand offhand, Shear shear, boolean disableShield) {
         this.sweep = sweep;
-        this.till = till;
-        this.path = path;
-        this.rightClick = rightClick;
+        this.ground = ground;
+        this.charge = charge;
+        this.offhand = offhand;
         this.shear = shear;
+        this.disableShield = disableShield;
     }
 
     public static Abilities from(ToolConfig config) {
@@ -35,26 +38,49 @@ public final class Abilities {
 
         Sweep sweep = source.getSweep() != null
                 ? new Sweep(source.getSweep().getRadius(), source.getSweep().getDamageMultiplier()) : null;
-        Till till = source.getTill() != null ? Till.till(source.getTill().getRadius()) : null;
-        Till path = source.getPath() != null ? Till.path(source.getPath().getRadius()) : null;
-        RightClick rightClick = resolveRightClick(source.getRightClick());
+        Ground ground = resolveGround(source, config.getId());
+        Charge charge = resolveCharge(source, config.getId());
+        Offhand offhand = source.getOffhand() != null
+                ? new Offhand(source.getOffhand().getDamageMultiplier(), source.getOffhand().getCooldownMultiplier()) : null;
         Shear shear = source.getShear() != null ? new Shear() : null;
+        boolean disableShield = source.getDisableShield() != null;
 
-        return sweep == null && till == null && path == null && rightClick == null && shear == null
-                ? null : new Abilities(sweep, till, path, rightClick, shear);
+        return sweep == null && ground == null && charge == null && offhand == null && shear == null && !disableShield
+                ? null : new Abilities(sweep, ground, charge, offhand, shear, disableShield);
     }
 
-    private static RightClick resolveRightClick(ToolConfig.RightClickConfig source) {
-        if (source == null || source.getType() == null) return null;
-        int kind;
-        switch (source.getType().toLowerCase(java.util.Locale.ROOT)) {
-            case "lunge": kind = 0; break;
-            case "slam":  kind = 1; break;
-            case "boost": kind = 2; break;
+    private static Ground resolveGround(ToolConfig.AbilitiesConfig source, String id) {
+        if (source.getGround() != null) {
+            return Ground.of(source.getGround().getMode(), source.getGround().getRadius());
+        }
+        ToolConfig.GroundConfig legacyTill = source.getLegacyTill();
+        ToolConfig.GroundConfig legacyPath = source.getLegacyPath();
+        if (legacyTill == null && legacyPath == null) return null;
+
+        TinkersSchema.LOGGER.warn("Tool '{}' uses deprecated abilities.till/abilities.path; use abilities.ground with mode instead", id);
+        return Ground.of(
+                legacyTill != null ? Till.till(legacyTill.getRadius()) : null,
+                legacyPath != null ? Till.path(legacyPath.getRadius()) : null);
+    }
+
+    private static Charge resolveCharge(ToolConfig.AbilitiesConfig source, String id) {
+        ToolConfig.ChargeConfig cfg = source.getCharge();
+        if (cfg == null) cfg = source.getLegacyRightClick();
+        if (cfg == null || cfg.getEffect() == null) return null;
+
+        if (cfg.usedLegacyKey()) {
+            TinkersSchema.LOGGER.warn("Tool '{}' uses deprecated abilities.rightClick.type; use abilities.charge.effect instead", id);
+        }
+
+        int effect;
+        switch (cfg.getEffect().toLowerCase(java.util.Locale.ROOT)) {
+            case "lunge": effect = 0; break;
+            case "slam":  effect = 1; break;
+            case "boost": effect = 2; break;
             default: return null;
         }
-        return new RightClick(kind, source.getChargeTime(), source.getMinCharge(), source.getPower(),
-                source.getCooldown(), source.getRange());
+        return new Charge(effect, cfg.getChargeTime(), cfg.getMinCharge(), cfg.getPower(),
+                cfg.getCooldown(), cfg.getRange());
     }
 
     public void dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage, boolean hit) {
@@ -65,37 +91,43 @@ public final class Abilities {
 
     public EnumActionResult onItemUse(ItemStack stack, EntityPlayer player, World world, BlockPos pos, EnumHand hand,
                                       EnumFacing facing, float hitX, float hitY, float hitZ) {
-        EnumActionResult result = EnumActionResult.PASS;
-        if (path != null) {
-            result = path.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ);
-        }
-        if (till != null && result != EnumActionResult.SUCCESS) {
-            result = till.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ);
-        }
-        return result;
+        return ground != null ? ground.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ)
+                : EnumActionResult.PASS;
     }
 
     public ActionResult<ItemStack> onItemRightClick(ItemStack stack, EntityPlayer player, World world, EnumHand hand) {
-        return rightClick.onItemRightClick(stack, player, world, hand);
+        return charge.onItemRightClick(stack, player, world, hand);
+    }
+
+    public ActionResult<ItemStack> onOffhandRightClick(ItemStack stack, EntityPlayer player, World world, EnumHand hand) {
+        return offhand.apply(stack, player, world, hand);
     }
 
     public EnumAction getItemUseAction() {
-        return rightClick.getItemUseAction();
+        return charge.getItemUseAction();
     }
 
     public int getMaxItemUseDuration() {
-        return rightClick.getMaxItemUseDuration();
+        return charge.getMaxItemUseDuration();
     }
 
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase entity, int remaining) {
-        rightClick.onPlayerStoppedUsing(stack, world, entity, remaining);
+        charge.onPlayerStoppedUsing(stack, world, entity, remaining);
     }
 
-    public boolean hasRightClick() {
-        return rightClick != null;
+    public boolean hasCharge() {
+        return charge != null;
+    }
+
+    public boolean hasOffhand() {
+        return offhand != null;
     }
 
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase target, EnumHand hand) {
         return shear != null && shear.apply(stack, player, target, hand);
+    }
+
+    public boolean canDisableShield() {
+        return disableShield;
     }
 }

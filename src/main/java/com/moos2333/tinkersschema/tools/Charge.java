@@ -6,35 +6,30 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import slimeknights.tconstruct.library.tools.ToolCore;
-import slimeknights.tconstruct.library.traits.ITrait;
 import slimeknights.tconstruct.library.utils.EntityUtil;
 import slimeknights.tconstruct.library.utils.ToolHelper;
-import slimeknights.tconstruct.library.utils.TinkerUtil;
 
-import java.util.List;
-
-public final class RightClick {
+public final class Charge {
 
     private static final int LUNGE = 0;
     private static final int SLAM = 1;
     private static final int BOOST = 2;
 
-    private final int kind;
+    private final int effect;
     private final int chargeTime;
     private final int minCharge;
     private final float power;
     private final int cooldown;
     private final float range;
 
-    RightClick(int kind, int chargeTime, int minCharge, float power, int cooldown, float range) {
-        this.kind = kind;
+    Charge(int effect, int chargeTime, int minCharge, float power, int cooldown, float range) {
+        this.effect = effect;
         this.chargeTime = chargeTime;
         this.minCharge = minCharge;
         this.power = power;
@@ -62,7 +57,7 @@ public final class RightClick {
         int charged = chargeTime - remaining;
         if (charged < minCharge) return;
         float ratio = Math.min(1f, (float) charged / (float) chargeTime);
-        switch (kind) {
+        switch (effect) {
             case SLAM:
                 slam(stack, world, entity, ratio);
                 break;
@@ -102,39 +97,7 @@ public final class RightClick {
         ToolCore tool = (ToolCore) stack.getItem();
 
         float base = ToolHelper.getActualAttack(stack) * power * ratio;
-        float damage = base;
-        List<ITrait> traits = TinkerUtil.getTraitsOrdered(stack);
-        boolean critical = false;
-        for (ITrait trait : traits) {
-            if (trait.isCriticalHit(stack, entity, victim)) critical = true;
-        }
-        for (ITrait trait : traits) {
-            damage = trait.damage(stack, entity, victim, base, damage, critical);
-        }
-        if (critical) damage *= 1.5f;
-        damage = ToolHelper.calcCutoffDamage(damage, tool.damageCutoff());
-
-        float knock = tool.knockback();
-        float sprint = entity.isSprinting() ? 1f : 0f;
-        float yaw = entity.rotationYaw / 180f * (float) Math.PI;
-        for (ITrait trait : traits) {
-            knock = trait.knockBack(stack, entity, victim, damage, sprint, knock, critical);
-        }
-
-        float healthBefore = victim.getHealth();
-        DamageSource source = entity instanceof EntityPlayer
-                ? DamageSource.causePlayerDamage((EntityPlayer) entity)
-                : DamageSource.causeMobDamage(entity);
-        if (!victim.attackEntityFrom(source, damage)) return;
-        victim.knockBack(entity, knock, -Math.sin(yaw), Math.cos(yaw));
-
-        float dealt = healthBefore - victim.getHealth();
-        for (ITrait trait : traits) {
-            trait.onHit(stack, entity, victim, dealt, critical);
-        }
-        for (ITrait trait : traits) {
-            trait.afterHit(stack, entity, victim, dealt, critical, true);
-        }
+        if (!Combat.strike(stack, entity, victim, base, tool.knockback(), false)) return;
 
         if (entity instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) entity;

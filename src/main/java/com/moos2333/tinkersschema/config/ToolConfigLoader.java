@@ -56,10 +56,14 @@ public final class ToolConfigLoader {
     }
 
     private static boolean isValid(ToolConfig config) {
-        return config.getId() != null
-                && config.getTooltype() != null
-                && config.getParts() != null
-                && !config.getParts().isEmpty();
+        if (config.getId() == null || config.getId().trim().isEmpty()) return false;
+        if (config.getTooltype() == null || config.getTooltype().trim().isEmpty()) return false;
+        List<ToolConfig.PartConfig> parts = config.getParts();
+        if (parts == null || parts.isEmpty()) return false;
+        for (ToolConfig.PartConfig part : parts) {
+            if (part == null || part.getItem() == null || part.getType() == null) return false;
+        }
+        return true;
     }
 
     public static List<ToolConfig> getConfigs() {

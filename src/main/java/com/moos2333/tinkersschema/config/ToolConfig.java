@@ -99,22 +99,44 @@ public class ToolConfig {
 
     public static class AbilitiesConfig {
         private SweepConfig sweep;
+        private GroundConfig ground;
+        private ChargeConfig charge;
+        private OffhandConfig offhand;
+        private ShearConfig shear;
+        private DisableShieldConfig disableShield;
+
         private GroundConfig till;
         private GroundConfig path;
-        private RightClickConfig rightClick;
-        private ShearConfig shear;
+        private ChargeConfig rightClick;
 
         public SweepConfig getSweep() { return sweep; }
-        public GroundConfig getTill() { return till; }
-        public GroundConfig getPath() { return path; }
-        public RightClickConfig getRightClick() { return rightClick; }
+        public GroundConfig getGround() { return ground; }
+        public ChargeConfig getCharge() { return charge; }
+        public OffhandConfig getOffhand() { return offhand; }
         public ShearConfig getShear() { return shear; }
+        public DisableShieldConfig getDisableShield() { return disableShield; }
+
+        public GroundConfig getLegacyTill() { return till; }
+        public GroundConfig getLegacyPath() { return path; }
+        public ChargeConfig getLegacyRightClick() { return rightClick; }
+    }
+
+    public static class OffhandConfig {
+        private float damageMultiplier = 1.0f;
+        private float cooldownMultiplier = 1.0f;
+
+        public float getDamageMultiplier() { return Math.max(0f, Math.min(damageMultiplier, 10f)); }
+        public float getCooldownMultiplier() { return Math.max(0.25f, Math.min(cooldownMultiplier, 4f)); }
     }
 
     public static class ShearConfig {
     }
 
-    public static class RightClickConfig {
+    public static class DisableShieldConfig {
+    }
+
+    public static class ChargeConfig {
+        private String effect;
         private String type;
         private int chargeTime = 30;
         private int minCharge = 5;
@@ -122,7 +144,8 @@ public class ToolConfig {
         private int cooldown = 20;
         private float range = 3.2f;
 
-        public String getType() { return type; }
+        public String getEffect() { return effect != null ? effect : type; }
+        public boolean usedLegacyKey() { return effect == null && type != null; }
         public int getChargeTime() { return Math.max(1, Math.min(chargeTime, MAX_CHARGE_TIME)); }
         public int getMinCharge() { return Math.max(1, Math.min(minCharge, getChargeTime())); }
         public float getPower() { return Math.max(0f, Math.min(power, 10f)); }
@@ -131,8 +154,10 @@ public class ToolConfig {
     }
 
     public static class GroundConfig {
+        private String mode;
         private int radius = 1;
 
+        public String getMode() { return mode; }
         public int getRadius() { return Math.max(0, Math.min(radius, MAX_GROUND_RADIUS)); }
     }
 

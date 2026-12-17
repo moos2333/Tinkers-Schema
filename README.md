@@ -56,10 +56,12 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
   "repairParts": [1, 2],
   "repairModifiers": { "1": 1.5, "2": 1.5 },
   "abilities": {
-    "sweep": { "radius": 1.0, "damageMultiplier": 0.33 },
-    "till": { "radius": 1 },
-    "path": { "radius": 1 },
-    "rightClick": { "type": "lunge", "chargeTime": 20, "power": 1.0 }
+    "sweep":         { "radius": 1.0, "damageMultiplier": 0.33 },
+    "ground":        { "mode": "both", "radius": 1 },
+    "shear":         {},
+    "disableShield": {},
+    "offhand":       { "damageMultiplier": 1.0 },
+    "charge":        { "effect": "lunge", "chargeTime": 20, "power": 1.0 }
   },
   "parts": [
     { "type": "handle", "item": "tconstruct:tool_rod" },
@@ -90,6 +92,10 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 | `station` | No | `table` (default) or `forge` |
 | `categories` | No | Any of `TOOL`, `WEAPON`, `HARVEST`, `AOE`, `LAUNCHER`, `PROJECTILE`, `NO_MELEE` |
 | `traits` | No | Intrinsic trait IDs |
+| `traitColors` | No | Trait name to color map, e.g. `{ "sharp": "red" }` |
+| `modifiers` | No | Number of modifier slots at the Tool Forge |
+| `repairParts` | No | Part indices that can repair the tool, from `0` |
+| `repairModifiers` | No | Per-index repair multiplier, e.g. `{ "1": 1.5 }` |
 | `guiSlots` | No | Slot positions (`topleft`, `center`, etc.) or `"x,y"` coordinates |
 | `stats` | No | All numeric values default to sensible baselines |
 | `effectiveMaterials` | `harvest` | Block materials the tool can mine; without it the tool mines nothing |
@@ -101,11 +107,20 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 | `throwSpeed` | No | Launch speed for `thrown`, defaults to `2.1` |
 | `cooldown` | No | Ticks between throws for `thrown`, defaults to `4` |
 | `durabilityPerAmmo` | No | Durability per shot for `thrown` and `ammo`, defaults to `10` |
-| `abilities` | No | Optional abilities: `sweep`, `till`, `path` on every tool type; `rightClick` and `shear` on `sword` and `harvest` |
+| `abilities` | No | Optional abilities: `sweep`, `ground` on every tool type; `charge`, `offhand`, `shear`, `disableShield` on `sword` and `harvest` |
 
 ### Abilities
 
-Abilities are opt-in. Adding a block enables it, and a tool without any ability block adds one null check to the hit and block-interaction paths. All three abilities work on every tool type.
+Abilities are opt-in. Adding a block enables it, and a tool without any ability block adds one null check to the hit and block-interaction paths. They are named by what they do, grouped into four categories:
+
+| Category | Abilities | Tools |
+|---|---|---|
+| Combat | `sweep`, `charge` (`slam`), `offhand`, `disableShield` | see each ability |
+| Mobility | `charge` (`lunge`, `boost`) | `sword`, `harvest` |
+| Terrain | `ground` | every tool type |
+| Gathering | `shear` | `sword`, `harvest` |
+
+**Migration**: the old `till`/`path` blocks are replaced by `ground` with `mode: "till"`, `"path"` or `"both"`; the old `rightClick` block with `type` is replaced by `charge` with `effect`. Both old forms still load for one version and log a warning.
 
 `abilities.sweep` uses the same preconditions as the Tinkers' Construct broadsword: a recovered attack cooldown, grounded, not sprinting, not falling, and enough swing movement. The same target rules apply: the attacker, the main target, and same-team entities are skipped, and entities farther than 3 blocks are ignored. Extra targets receive knockback, the sweep sound, and the player's sweep particles. Traits are not applied to extra targets and each extra target costs no durability, matching the broadsword. A radius of `1.0` matches the broadsword exactly: one block of horizontal reach and a quarter block vertically.
 
@@ -114,24 +129,34 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 | `radius` | `1.0` | Horizontal expansion of the main target's bounding box, capped at `8.0`; vertical expansion stays at `0.25` |
 | `damageMultiplier` | `0.0` | `0.0` deals a flat 1 point of damage, as the broadsword does; values above `0` deal that fraction of the main hit, capped at `1.0` |
 
-`abilities.till` turns soil into farmland and `abilities.path` turns grass into a grass path when a block is right-clicked. Both delegate the block conversion to the vanilla iron hoe and iron shovel, so other mods' hoe and shovel hooks still apply, and both use the Tinkers' Construct durability path with a single durability cost per use. Tinkers' Construct's own `OnMattockHoe` and `OnShovelMakePath` events fire on success.
+`abilities.ground` works the soil when a block is right-clicked. `mode: "till"` turns soil into farmland, `"path"` turns grass into a grass path, and `"both"` does the two-click chain: grass → grass path → farmland. Conversion delegates to the vanilla iron hoe and iron shovel, so other mods' hoe and shovel hooks still apply, and each conversion uses the Tinkers' Construct durability path with a single cost. `OnMattockHoe` and `OnShovelMakePath` fire on success. Available on every tool type.
 
 | Field | Default | Description |
 |---|---|---|
+| `mode` | `both` | `till`, `path` or `both`; any other value behaves as `both` |
 | `radius` | `1` | Extra blocks converted around the clicked block, capped at `4`; `0` converts only the clicked block |
 
-`abilities.rightClick` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, and `boost` pushes the player forward while grounded. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
+`abilities.charge` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, and `boost` pushes the player forward while grounded. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
 
 | Field | Default | Description |
 |---|---|---|
-| `type` | — | `lunge`, `slam` or `boost`; any other value leaves the ability off |
+| `effect` | — | `lunge`, `slam` or `boost`; any other value leaves the ability off |
 | `chargeTime` | `30` | Ticks for a full charge, capped at `72000` |
 | `minCharge` | `5` | Ticks needed before the effect fires, capped at `chargeTime` |
 | `power` | `1.0` | Effect strength, capped at `10.0` |
 | `range` | `3.2` | Reach of the `slam` raytrace, capped at `16.0` |
 | `cooldown` | `20` | Item cooldown ticks after release, capped at `600` |
 
-`abilities.shear` right-clicks an `IShearable` entity such as a sheep to collect its drops, using the tool's fortune level and costing one durability. It is available on `sword` and `harvest` tools only. When `path` and `till` are both configured, the first right-click on grass makes a grass path and the second tills that path into farmland, costing one durability per conversion.
+`abilities.offhand` attacks with the tool held in the off-hand when right-clicking, at a three-block reach. Its damage comes from the off-hand tool alone and runs through the full trait chain, independent of the main-hand weapon. The target's hurt resistance and last damage are saved and restored around the hit, so off-hand attacks neither grant nor consume the target's invulnerability ticks. Cooldown is derived from attack speed (`max(5, ceil(20 / speed × cooldownMultiplier))`). It is available on `sword` and `harvest` tools only, and works alongside `charge`: main-hand right-click charges, off-hand right-click attacks.
+
+| Field | Default | Description |
+|---|---|---|
+| `damageMultiplier` | `1.0` | Multiplier on the off-hand tool's attack, capped at `10.0` |
+| `cooldownMultiplier` | `1.0` | Scales the derived cooldown, clamped to `0.25`–`4.0` |
+
+`abilities.shear` right-clicks an `IShearable` entity such as a sheep to collect its drops, using the tool's fortune level and costing one durability. It is available on `sword` and `harvest` tools only.
+
+`abilities.disableShield` lets the tool knock away a player's raised shield, like a vanilla axe. Add an empty block to enable it; it has no fields. It is available on `sword` and `harvest` tools only.
 
 ## Assets
 

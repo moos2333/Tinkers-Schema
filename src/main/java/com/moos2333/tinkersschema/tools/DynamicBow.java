@@ -46,6 +46,7 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
     private static final int[] DEFAULT_REPAIR_PARTS = {0, 1};
 
     private final ToolConfig config;
+    private final ToolConfig.StatsConfig stats;
     private final List<Item> ammoItems;
     private final Float drawMoveSpeed;
     private final float baseProjectileSpeed;
@@ -56,9 +57,10 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
     public DynamicBow(ToolConfig config) {
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
+        this.stats = config.getStats();
         this.ammoItems = resolveAmmo(config.getAmmo());
-        this.drawMoveSpeed = config.getStats().getDrawMoveSpeed();
-        this.baseProjectileSpeed = 3.0f * config.getStats().getProjectileSpeedMultiplier();
+        this.drawMoveSpeed = stats.getDrawMoveSpeed();
+        this.baseProjectileSpeed = 3.0f * stats.getProjectileSpeedMultiplier();
         this.crosshairKind = resolveCrosshair(config.getCrosshair());
         this.repairParts = DynamicTool.sanitizeRepairParts(config, DEFAULT_REPAIR_PARTS);
         this.abilities = Abilities.from(config);
@@ -105,28 +107,28 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
     public ToolConfig getConfig() { return config; }
 
     @Override
-    public float damagePotential() { return config.getStats().getDamagePotential(); }
+    public float damagePotential() { return stats.getDamagePotential(); }
 
     @Override
-    public double attackSpeed() { return config.getStats().getAttackSpeed(); }
+    public double attackSpeed() { return stats.getAttackSpeed(); }
 
     @Override
-    public float knockback() { return config.getStats().getKnockback(); }
+    public float knockback() { return stats.getKnockback(); }
 
     @Override
-    public float damageCutoff() { return config.getStats().getDamageCutoff(); }
+    public float damageCutoff() { return stats.getDamageCutoff(); }
 
     @Override
-    public float miningSpeedModifier() { return config.getStats().getMiningSpeedModifier(); }
+    public float miningSpeedModifier() { return stats.getMiningSpeedModifier(); }
 
     @Override
-    public float baseProjectileDamage() { return config.getStats().getBaseProjectileDamage(); }
+    public float baseProjectileDamage() { return stats.getBaseProjectileDamage(); }
 
     @Override
-    public float projectileDamageModifier() { return config.getStats().getProjectileDamageModifier(); }
+    public float projectileDamageModifier() { return stats.getProjectileDamageModifier(); }
 
     @Override
-    protected float baseInaccuracy() { return config.getStats().getBaseInaccuracy(); }
+    protected float baseInaccuracy() { return stats.getBaseInaccuracy(); }
 
     @Override
     protected float baseProjectileSpeed() { return baseProjectileSpeed; }
@@ -205,7 +207,6 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
         if (!extras.isEmpty())     data.extra(extras.toArray(new ExtraMaterialStats[0]));
         if (!bowstrings.isEmpty()) data.bowstring(bowstrings.toArray(new BowStringMaterialStats[0]));
 
-        ToolConfig.StatsConfig stats = config.getStats();
         data.drawSpeed   = Math.max(0.001f, data.drawSpeed * stats.getDrawSpeedMultiplier());
         data.range       = Math.max(0.001f, data.range * stats.getRangeMultiplier());
         data.bonusDamage = data.bonusDamage * stats.getBonusDamageMultiplier();

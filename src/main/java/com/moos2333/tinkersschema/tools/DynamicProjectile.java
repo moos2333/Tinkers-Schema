@@ -39,6 +39,7 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     private static final int BOLT = 2;
 
     private final ToolConfig config;
+    private final ToolConfig.StatsConfig stats;
     private final int projectileKind;
     private final int[] repairParts;
     private final Abilities abilities;
@@ -46,6 +47,7 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     protected DynamicProjectile(ToolConfig config) {
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
+        this.stats = config.getStats();
         this.projectileKind = resolveProjectile(config.getProjectile());
         this.repairParts = DynamicTool.sanitizeRepairParts(config, DEFAULT_REPAIR_PARTS);
         this.abilities = Abilities.from(config);
@@ -69,7 +71,7 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     public ToolConfig getConfig() { return config; }
 
     @Override
-    public float damagePotential() { return config.getStats().getDamagePotential(); }
+    public float damagePotential() { return stats.getDamagePotential(); }
 
     @Override
     public int[] getRepairParts() { return repairParts; }
@@ -132,7 +134,6 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
         if (!fletchings.isEmpty()) data.fletchings(fletchings.toArray(new FletchingMaterialStats[0]));
         if (!shafts.isEmpty())     data.shafts(this, shafts.toArray(new ArrowShaftMaterialStats[0]));
 
-        ToolConfig.StatsConfig stats = config.getStats();
         data.attack     *= stats.getAttackMultiplier();
         data.attack     += stats.getBonusAttack();
         data.durability *= stats.getDurabilityMultiplier();
