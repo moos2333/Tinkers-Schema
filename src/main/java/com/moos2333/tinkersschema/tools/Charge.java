@@ -75,7 +75,6 @@ public final class Charge {
             player.addExhaustion(0.2f * ratio);
             applyCooldown(stack, player);
         }
-        entity.setSprinting(true);
         entity.motionY += Math.min(0.2d + 0.02d * charged, 0.56d);
         float speed = Math.min(0.05f * charged * power, 0.925f);
         float yaw = entity.rotationYaw / 180f * (float) Math.PI;

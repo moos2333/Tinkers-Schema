@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- The lunge charge effect no longer forces the sprinting state, avoiding an unnecessary movement-speed attribute modifier and matching the Tinkers' Construct longsword.
+
 ## 0.7.1
 
 - Build fix: removed the stale `MixinConfigs` manifest attribute (`mixins.tinkersschema.json` does not exist in the jar). MixinBooter 12+ refuses to launch when a declared config is missing. No gameplay changes; all 0.7.0 features are included.
