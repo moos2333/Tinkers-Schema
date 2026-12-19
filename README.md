@@ -58,6 +58,7 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
   "abilities": {
     "sweep":         { "radius": 1.0, "damageMultiplier": 0.33 },
     "ground":        { "mode": "both", "radius": 1 },
+    "harvest":       { "radius": 1 },
     "shear":         {},
     "disableShield": {},
     "offhand":       { "damageMultiplier": 1.0 },
@@ -107,7 +108,7 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 | `throwSpeed` | No | Launch speed for `thrown`, defaults to `2.1` |
 | `cooldown` | No | Ticks between throws for `thrown`, defaults to `4` |
 | `durabilityPerAmmo` | No | Durability per shot for `thrown` and `ammo`, defaults to `10` |
-| `abilities` | No | Optional abilities: `sweep`, `ground` on every tool type; `charge`, `offhand`, `shear`, `disableShield` on `sword` and `harvest` |
+| `abilities` | No | Optional abilities: `sweep`, `ground`, `harvest` on every tool type; `charge`, `offhand`, `shear`, `disableShield` on `sword` and `harvest` |
 
 ### Abilities
 
@@ -118,7 +119,7 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 | Combat | `sweep`, `charge` (`slam`), `offhand`, `disableShield` | see each ability |
 | Mobility | `charge` (`lunge`, `boost`) | `sword`, `harvest` |
 | Terrain | `ground` | every tool type |
-| Gathering | `shear` | `sword`, `harvest` |
+| Gathering | `harvest`, `shear` | `harvest`: every tool; `shear`: `sword`, `harvest` |
 
 **Migration**: the old `till`/`path` blocks are replaced by `ground` with `mode: "till"`, `"path"` or `"both"`; the old `rightClick` block with `type` is replaced by `charge` with `effect`. Both old forms still load for one version and log a warning.
 
@@ -135,6 +136,12 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 |---|---|---|
 | `mode` | `both` | `till`, `path` or `both`; any other value behaves as `both` |
 | `radius` | `1` | Extra blocks converted around the clicked block, capped at `4`; `0` converts only the clicked block |
+
+`abilities.harvest` right-clicks mature crops, reeds and nether wart to collect the drops and replant the seed automatically, like the Tinkers' Construct kama. It works on every tool type, fires the `OnScytheHarvest` event so other mods' hooks still apply, and costs one durability per harvest. Fortune affects the drops.
+
+| Field | Default | Description |
+|---|---|---|
+| `radius` | `0` | Extra crops harvested around the clicked block, capped at `4`; `0` harvests only the clicked block |
 
 `abilities.charge` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, and `boost` pushes the player forward while grounded. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
 

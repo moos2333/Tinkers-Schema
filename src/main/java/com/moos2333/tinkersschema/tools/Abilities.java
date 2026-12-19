@@ -21,14 +21,17 @@ public final class Abilities {
     private final Charge charge;
     private final Offhand offhand;
     private final Shear shear;
+    private final Harvest harvest;
     private final boolean disableShield;
 
-    private Abilities(Sweep sweep, Ground ground, Charge charge, Offhand offhand, Shear shear, boolean disableShield) {
+    private Abilities(Sweep sweep, Ground ground, Charge charge, Offhand offhand, Shear shear, Harvest harvest,
+                      boolean disableShield) {
         this.sweep = sweep;
         this.ground = ground;
         this.charge = charge;
         this.offhand = offhand;
         this.shear = shear;
+        this.harvest = harvest;
         this.disableShield = disableShield;
     }
 
@@ -43,10 +46,12 @@ public final class Abilities {
         Offhand offhand = source.getOffhand() != null
                 ? new Offhand(source.getOffhand().getDamageMultiplier(), source.getOffhand().getCooldownMultiplier()) : null;
         Shear shear = source.getShear() != null ? new Shear() : null;
+        Harvest harvest = source.getHarvest() != null ? new Harvest(source.getHarvest().getRadius()) : null;
         boolean disableShield = source.getDisableShield() != null;
 
-        return sweep == null && ground == null && charge == null && offhand == null && shear == null && !disableShield
-                ? null : new Abilities(sweep, ground, charge, offhand, shear, disableShield);
+        return sweep == null && ground == null && charge == null && offhand == null && shear == null
+                && harvest == null && !disableShield
+                ? null : new Abilities(sweep, ground, charge, offhand, shear, harvest, disableShield);
     }
 
     private static Ground resolveGround(ToolConfig.AbilitiesConfig source, String id) {
@@ -91,8 +96,14 @@ public final class Abilities {
 
     public EnumActionResult onItemUse(ItemStack stack, EntityPlayer player, World world, BlockPos pos, EnumHand hand,
                                       EnumFacing facing, float hitX, float hitY, float hitZ) {
-        return ground != null ? ground.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ)
+        EnumActionResult result = ground != null
+                ? ground.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ)
                 : EnumActionResult.PASS;
+        if (harvest != null && result != EnumActionResult.SUCCESS) {
+            EnumActionResult harvested = harvest.apply(stack, player, world, pos, hand, facing, hitX, hitY, hitZ);
+            if (harvested != EnumActionResult.PASS) result = harvested;
+        }
+        return result;
     }
 
     public ActionResult<ItemStack> onItemRightClick(ItemStack stack, EntityPlayer player, World world, EnumHand hand) {

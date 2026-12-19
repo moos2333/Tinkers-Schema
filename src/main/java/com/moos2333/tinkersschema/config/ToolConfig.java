@@ -104,6 +104,7 @@ public class ToolConfig {
         private OffhandConfig offhand;
         private ShearConfig shear;
         private DisableShieldConfig disableShield;
+        private HarvestConfig harvest;
 
         private GroundConfig till;
         private GroundConfig path;
@@ -115,6 +116,7 @@ public class ToolConfig {
         public OffhandConfig getOffhand() { return offhand; }
         public ShearConfig getShear() { return shear; }
         public DisableShieldConfig getDisableShield() { return disableShield; }
+        public HarvestConfig getHarvest() { return harvest; }
 
         public GroundConfig getLegacyTill() { return till; }
         public GroundConfig getLegacyPath() { return path; }
@@ -133,6 +135,12 @@ public class ToolConfig {
     }
 
     public static class DisableShieldConfig {
+    }
+
+    public static class HarvestConfig {
+        private int radius = 0;
+
+        public int getRadius() { return Math.max(0, Math.min(radius, MAX_GROUND_RADIUS)); }
     }
 
     public static class ChargeConfig {

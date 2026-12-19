@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3
+
+- Added `abilities.harvest` on every tool type: right-click mature crops, reeds and nether wart to collect drops and replant the seed automatically, with configurable radius and fortune support.
+
 ## 0.7.2
 
 - Ability keys are reorganised by what they do: `till` and `path` become one `ground` block with `mode: "till" | "path" | "both"`, and `rightClick` with `type` becomes `charge` with `effect`. Old keys still load with a deprecation warning; see the wiki Abilities page for the full reference.
