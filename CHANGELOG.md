@@ -2,19 +2,9 @@
 
 ## 0.7.2
 
-- The lunge charge effect no longer forces the sprinting state, avoiding an unnecessary movement-speed attribute modifier and matching the Tinkers' Construct longsword.
-
-## 0.7.1
-
-- Build fix: removed the stale `MixinConfigs` manifest attribute (`mixins.tinkersschema.json` does not exist in the jar). MixinBooter 12+ refuses to launch when a declared config is missing. No gameplay changes; all 0.7.0 features are included.
-
-
-## 0.7.0
-
+- Ability keys are reorganised by what they do: `till` and `path` become one `ground` block with `mode: "till" | "path" | "both"`, and `rightClick` with `type` becomes `charge` with `effect`. Old keys still load with a deprecation warning; see the wiki Abilities page for the full reference.
 - Added `abilities.disableShield` for `sword` and `harvest` tools: an empty block that lets the tool knock away a raised shield, like a vanilla axe.
-- Ability configuration is reorganised by what abilities do. `till` and `path` become a single `ground` block with `mode: "till" | "path" | "both"`; `rightClick` with `type` becomes `charge` with `effect`. The old keys still load for one version and log a deprecation warning. See the wiki Abilities page for the full reference.
-- Fixed charged slam skipping its exhaustion, cooldown and durability cost when the target blocked the hit with a shield.
-- Fixed trait hit effects receiving the actual damage instead of the calculated damage, matching Tinkers' Construct's attack flow.
+- Fixed several combat issues: charged slam no longer skips its cost when the hit is blocked, trait hit effects receive the correct damage, and lunge no longer forces a sprint. Also fixed a launch failure on some setups.
 
 ## 0.6.0
 
