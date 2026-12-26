@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Added JSON-defined custom traits in `config/tinkersschema/traits/*.json`. Each trait is a standalone, non-leveled trait organized into build-time blocks (`stats`, `enchants`) and runtime blocks (`damage`, `knockback`, `mining`, `durability`, `afterhit`). Runtime blocks support conditions, chance, and a unified formula with panel-value scaling; `afterhit` applies potions, healing and health changes only on real server-side hits. Names and descriptions use the standard Tinkers' Construct `modifier.<id>.name` / `.desc` localization keys.
+
 ## 0.7.3
 
 - Added `abilities.harvest` on every tool type: right-click mature crops, reeds and nether wart to collect drops and replant the seed automatically, with configurable radius and fortune support.

@@ -34,6 +34,8 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 │   └── tinkersschema/
 │       ├── tools/
 │       │   └── <tool_name>.json
+│       ├── traits/
+│       │   └── <trait_name>.json
 │       └── resources/
 │           └── assets/
 │               └── tinkersschema/
@@ -164,6 +166,73 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 `abilities.shear` right-clicks an `IShearable` entity such as a sheep to collect its drops, using the tool's fortune level and costing one durability. It is available on `sword` and `harvest` tools only.
 
 `abilities.disableShield` lets the tool knock away a player's raised shield, like a vanilla axe. Add an empty block to enable it; it has no fields. It is available on `sword` and `harvest` tools only.
+
+### Custom Traits
+
+Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, then reference their `id` in a tool config's `traits` list. Blocks are grouped by what they do; omit any you don't need.
+
+```json
+{
+  "id": "bloodlust",
+  "stats":      { "attackBonus": 1.0, "durabilityBonus": 100, "modifierSlots": 1 },
+  "enchants":   { "minecraft:sharpness": 1 },
+  "damage":     { "condition": { "healthMin": 0.75 }, "chance": 0.5, "add": { "base": 0.4 } },
+  "knockback":  { "add": { "base": 0.5 } },
+  "mining":     { "condition": { "onGround": true }, "add": 2.0, "multiply": 1.2 },
+  "durability": { "multiply": 0.8 },
+  "afterhit":   {
+    "condition": { "critical": true, "targetHealthMax": 0.3 },
+    "potions": { "minecraft:poison": { "duration": 100, "amplifier": 0, "target": "target" } },
+    "heal":    { "amount": 2.0, "target": "player" }
+  }
+}
+```
+
+**Build-time blocks** (`stats`, `enchants`) apply once when the tool is crafted and cost nothing at runtime:
+
+| Block / Field | Default | Description |
+|---|---|---|
+| `stats.attackBonus` / `miningSpeedBonus` | `0` | Added to the tool's attack / mining speed stat |
+| `stats.attackSpeedMultiplier` | `1.0` | Multiplies the tool's attack speed stat |
+| `stats.durabilityBonus` / `modifierSlots` | `0` | Added durability / modifier slots |
+| `enchants` | — | Map of enchantment IDs to levels; level clamped to the enchantment's max |
+
+**Runtime blocks** (`damage`, `knockback`, `mining`, `durability`, `afterhit`) all share `condition` and `chance`:
+
+| Field | Default | Description |
+|---|---|---|
+| `condition` | — | All listed conditions must hold; see below |
+| `chance` | `1.0` | Trigger probability `0`–`1` |
+
+Numeric blocks (`damage`, `knockback`, `mining`, `durability`) use one formula:
+
+```
+result = (current + flat + base × add.base) × multiply
+```
+
+`add` is either a number (`flat`) or `{ "flat": ..., "base": ... }`. `base` is the tool's panel value: `damage` for `damage`/`durability`, `knock` for `knockback`, `originalSpeed` for `mining`. This lets you scale by the panel damage (`"add": { "base": 0.4 }`) without discarding other traits' contributions.
+
+| Condition | Description |
+|---|---|
+| `healthMin` / `healthMax` | Attacker health ratio `0`–`1` |
+| `targetHealthMin` / `targetHealthMax` | Victim health ratio `0`–`1` |
+| `critical` | Whether the hit is critical |
+| `sprinting` / `onGround` / `inWater` | Attacker state |
+
+`afterhit` runs only on the server, only when damage was actually dealt (`dealt > 0`) and the victim is alive. `target` is `"player"` (the attacker) or `"target"` (the victim, default):
+
+| Field | Description |
+|---|---|
+| `potions` | Map of potion IDs to `{ duration, amplifier, target }`; duration in ticks |
+| `heal` | Healing amount (number or `{ amount, target }`) |
+| `healthPercent` / `healthDelta` | Health change by max-health fraction or flat amount; negative values deal health loss |
+
+Names and descriptions use the standard Tinkers' Construct localization keys in `lang/en_us.lang` and `lang/zh_cn.lang`:
+
+```
+modifier.bloodlust.name=Bloodlust
+modifier.bloodlust.desc=Empowered above 75% health.
+```
 
 ## Assets
 

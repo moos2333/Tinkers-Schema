@@ -2,6 +2,7 @@ package com.moos2333.tinkersschema;
 
 import com.moos2333.tinkersschema.common.CommonProxy;
 import com.moos2333.tinkersschema.config.ToolConfigLoader;
+import com.moos2333.tinkersschema.config.TraitConfigLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
@@ -31,6 +32,7 @@ public class TinkersSchema {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        TraitConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         ToolConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         proxy.loadResources(event.getModConfigurationDirectory());
     }

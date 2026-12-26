@@ -1,0 +1,100 @@
+package com.moos2333.tinkersschema.traits;
+
+import com.moos2333.tinkersschema.config.TraitConfig;
+import net.minecraft.entity.EntityLivingBase;
+
+import java.util.Random;
+
+public final class TraitCondition {
+
+    private static final byte UNSET = 0;
+    private static final byte TRUE = 1;
+    private static final byte FALSE = 2;
+
+    private final float healthMin;
+    private final float healthMax;
+    private final float targetHealthMin;
+    private final float targetHealthMax;
+    private final byte critical;
+    private final byte sprinting;
+    private final byte onGround;
+    private final byte inWater;
+    private final boolean any;
+
+    public TraitCondition(TraitConfig.Condition source) {
+        if (source == null) {
+            this.healthMin = Float.NaN;
+            this.healthMax = Float.NaN;
+            this.targetHealthMin = Float.NaN;
+            this.targetHealthMax = Float.NaN;
+            this.critical = UNSET;
+            this.sprinting = UNSET;
+            this.onGround = UNSET;
+            this.inWater = UNSET;
+            this.any = false;
+            return;
+        }
+        this.healthMin = value(source.getHealthMin());
+        this.healthMax = value(source.getHealthMax());
+        this.targetHealthMin = value(source.getTargetHealthMin());
+        this.targetHealthMax = value(source.getTargetHealthMax());
+        this.critical = state(source.getCritical());
+        this.sprinting = state(source.getSprinting());
+        this.onGround = state(source.getOnGround());
+        this.inWater = state(source.getInWater());
+        this.any = !Float.isNaN(healthMin) || !Float.isNaN(healthMax)
+                || !Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax)
+                || critical != UNSET || sprinting != UNSET || onGround != UNSET || inWater != UNSET;
+    }
+
+    public boolean isEmpty() { return !any; }
+
+    public boolean test(EntityLivingBase attacker, EntityLivingBase victim, boolean criticalHit) {
+        if (!any) return true;
+        boolean needAttacker = !Float.isNaN(healthMin) || !Float.isNaN(healthMax)
+                || sprinting != UNSET || onGround != UNSET || inWater != UNSET;
+        if (needAttacker && attacker == null) return false;
+        if ((!Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax)) && victim == null) return false;
+
+        if (attacker != null) {
+            if (!inRange(attacker.getHealth() / attacker.getMaxHealth(), healthMin, healthMax)) return false;
+            if (!matches(sprinting, attacker.isSprinting())) return false;
+            if (!matches(onGround, attacker.onGround)) return false;
+            if (!matches(inWater, attacker.isInWater())) return false;
+        }
+        if (victim != null && !inRange(victim.getHealth() / victim.getMaxHealth(), targetHealthMin, targetHealthMax)) {
+            return false;
+        }
+        return matches(critical, criticalHit);
+    }
+
+    public static boolean roll(float chance, Random random) {
+        if (chance >= 1f) return true;
+        return chance > 0f && random != null && random.nextFloat() < chance;
+    }
+
+    public static boolean rollDeterministic(float chance, int seed) {
+        if (chance >= 1f) return true;
+        if (chance <= 0f) return false;
+        int hash = seed * 0x45D9F3B;
+        hash ^= hash >>> 16;
+        return (hash & 0xFFFF) / 65536f < chance;
+    }
+
+    private static float value(Float source) {
+        return source != null ? source : Float.NaN;
+    }
+
+    private static byte state(Boolean source) {
+        return source == null ? UNSET : (source ? TRUE : FALSE);
+    }
+
+    private static boolean matches(byte state, boolean value) {
+        return state == UNSET || (state == TRUE) == value;
+    }
+
+    private static boolean inRange(float value, float min, float max) {
+        if (!Float.isNaN(min) && value < min) return false;
+        return Float.isNaN(max) || value <= max;
+    }
+}
