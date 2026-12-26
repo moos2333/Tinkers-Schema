@@ -169,19 +169,19 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 
 ### Custom Traits
 
-Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, then reference their `id` in a tool config's `traits` list. Blocks are grouped by what they do; omit any you don't need.
+Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, then reference their `id` in a tool config's `traits` list. One trait per file, or a JSON array of traits in one file. Blocks are grouped by what they do; omit any you don't need.
 
 ```json
 {
   "id": "bloodlust",
   "stats":      { "attackBonus": 1.0, "durabilityBonus": 100, "modifierSlots": 1 },
   "enchants":   { "minecraft:sharpness": 1 },
-  "damage":     { "condition": { "healthMin": 0.75 }, "chance": 0.5, "add": { "base": 0.4 } },
-  "knockback":  { "add": { "base": 0.5 } },
-  "mining":     { "condition": { "onGround": true }, "add": 2.0, "multiply": 1.2 },
+  "damage":     { "conditions": { "healthMin": 0.75, "chance": 0.5 }, "add": { "percent": 0.4 } },
+  "knockback":  { "add": { "percent": 0.5 } },
+  "mining":     { "conditions": { "onGround": true }, "add": 2.0, "multiply": 1.2 },
   "durability": { "multiply": 0.8 },
   "afterhit":   {
-    "condition": { "critical": true, "targetHealthMax": 0.3 },
+    "conditions": { "critical": true, "targetHealthMax": 0.3 },
     "potions": { "minecraft:poison": { "duration": 100, "amplifier": 0, "target": "target" } },
     "heal":    { "amount": 2.0, "target": "player" }
   }
@@ -197,23 +197,23 @@ Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, t
 | `stats.durabilityBonus` / `modifierSlots` | `0` | Added durability / modifier slots |
 | `enchants` | — | Map of enchantment IDs to levels; level clamped to the enchantment's max |
 
-**Runtime blocks** (`damage`, `knockback`, `mining`, `durability`, `afterhit`) all share `condition` and `chance`:
+**Runtime blocks** (`damage`, `knockback`, `mining`, `durability`, `afterhit`) all share a `conditions` block. Every listed condition (including `chance`) must pass.
 
 | Field | Default | Description |
 |---|---|---|
-| `condition` | — | All listed conditions must hold; see below |
-| `chance` | `1.0` | Trigger probability `0`–`1` |
+| `conditions` | — | Conditions and trigger probability; see below |
 
 Numeric blocks (`damage`, `knockback`, `mining`, `durability`) use one formula:
 
 ```
-result = (current + flat + base × add.base) × multiply
+result = (current + flat + base × add.percent) × multiply
 ```
 
-`add` is either a number (`flat`) or `{ "flat": ..., "base": ... }`. `base` is the tool's panel value: `damage` for `damage`/`durability`, `knock` for `knockback`, `originalSpeed` for `mining`. This lets you scale by the panel damage (`"add": { "base": 0.4 }`) without discarding other traits' contributions.
+`add` is either a number (`flat`) or `{ "flat": ..., "percent": ... }`. `base` is the tool's panel value: `damage` for `damage`/`durability`, `knock` for `knockback`, `originalSpeed` for `mining`. So `"add": { "percent": 0.4 }` adds 40% of the panel value without discarding other traits' contributions, while `"multiply": 1.4` multiplies the current value including other traits' contributions. (`base` is still accepted as an alias for `percent`.)
 
 | Condition | Description |
 |---|---|
+| `chance` | Trigger probability `0`–`1` (default `1.0`) |
 | `healthMin` / `healthMax` | Attacker health ratio `0`–`1` |
 | `targetHealthMin` / `targetHealthMax` | Victim health ratio `0`–`1` |
 | `critical` | Whether the hit is critical |

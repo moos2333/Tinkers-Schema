@@ -8,9 +8,8 @@ import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.Util;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -33,16 +32,30 @@ public final class TraitConfigLoader {
         if (files == null) return;
         Arrays.sort(files);
         for (File file : files) {
-            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                TraitConfig config = GSON.fromJson(reader, TraitConfig.class);
-                if (config != null && register(config, ids)) {
-                    logger.info("Loaded custom trait '{}'", config.getId());
+            try {
+                String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+                if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
+                if (content.startsWith("[")) {
+                    TraitConfig[] configs = GSON.fromJson(content, TraitConfig[].class);
+                    if (configs != null) {
+                        for (TraitConfig config : configs) {
+                            loadOne(config, ids, logger, file.getName());
+                        }
+                    }
                 } else {
-                    logger.warn("Skipped trait config: {}", file.getName());
+                    loadOne(GSON.fromJson(content, TraitConfig.class), ids, logger, file.getName());
                 }
             } catch (Exception e) {
                 logger.error("Failed to load: {}", file.getName(), e);
             }
+        }
+    }
+
+    private static void loadOne(TraitConfig config, Set<String> ids, Logger logger, String name) {
+        if (config != null && register(config, ids)) {
+            logger.info("Loaded custom trait '{}'", config.getId());
+        } else {
+            logger.warn("Skipped trait config: {}", name);
         }
     }
 

@@ -2,7 +2,7 @@
 
 ## 0.8.0
 
-- Added JSON-defined custom traits in `config/tinkersschema/traits/*.json`. Each trait is a standalone, non-leveled trait organized into build-time blocks (`stats`, `enchants`) and runtime blocks (`damage`, `knockback`, `mining`, `durability`, `afterhit`). Runtime blocks support conditions, chance, and a unified formula with panel-value scaling; `afterhit` applies potions, healing and health changes only on real server-side hits. Names and descriptions use the standard Tinkers' Construct `modifier.<id>.name` / `.desc` localization keys.
+- Added JSON-defined custom traits in `config/tinkersschema/traits/*.json` (one trait per file, or an array of traits in one file). Each trait is a standalone, non-leveled trait organized into build-time blocks (`stats`, `enchants`) and runtime blocks (`damage`, `knockback`, `mining`, `durability`, `afterhit`). Runtime blocks share a `conditions` block with chance and state checks, and a formula with flat and panel-percentage additions; `afterhit` applies potions, healing and health changes only on real server-side hits. Names and descriptions use the standard Tinkers' Construct `modifier.<id>.name` / `.desc` localization keys.
 
 ## 0.7.3
 

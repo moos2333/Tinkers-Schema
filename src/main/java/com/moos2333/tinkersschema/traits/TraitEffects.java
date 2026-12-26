@@ -19,7 +19,6 @@ public final class TraitEffects {
     private static final float MAX_AMOUNT = 1_000_000f;
 
     private final TraitCondition condition;
-    private final float chance;
     private final Map<Potion, PotionSpec> potions;
     private final Amount heal;
     private final Amount healthPercent;
@@ -29,7 +28,6 @@ public final class TraitEffects {
     public TraitEffects(TraitConfig.AfterHit source) {
         if (source == null) {
             this.condition = new TraitCondition(null);
-            this.chance = 1f;
             this.potions = Collections.emptyMap();
             this.heal = null;
             this.healthPercent = null;
@@ -37,8 +35,7 @@ public final class TraitEffects {
             this.empty = true;
             return;
         }
-        this.condition = new TraitCondition(source.getCondition());
-        this.chance = source.getChance();
+        this.condition = new TraitCondition(source.getConditions());
         this.potions = resolvePotions(source.getPotions());
         this.heal = Amount.of(source.getHeal(), false);
         this.healthPercent = Amount.of(source.getHealthPercent(), true);
@@ -53,7 +50,7 @@ public final class TraitEffects {
         if (attacker.getEntityWorld() == null || attacker.getEntityWorld().isRemote) return;
         if (dealt <= 0f || !victim.isEntityAlive()) return;
         if (!condition.test(attacker, victim, critical)) return;
-        if (!TraitCondition.roll(chance, random)) return;
+        if (!condition.roll(random)) return;
 
         for (Map.Entry<Potion, PotionSpec> entry : potions.entrySet()) {
             EntityLivingBase target = entry.getValue().player ? attacker : victim;

@@ -45,18 +45,18 @@ public final class TraitConfig {
     }
 
     public static final class Hook {
-        private Condition condition;
-        private float chance = 1f;
+        @SerializedName(value = "conditions", alternate = {"condition"})
+        private Condition conditions;
         private JsonElement add;
         private float multiply = 1f;
 
-        public Condition getCondition() { return condition; }
-        public float getChance() { return Float.isFinite(chance) ? clamp(chance, 0f, 1f) : 1f; }
+        public Condition getConditions() { return conditions; }
         public JsonElement getAdd() { return add; }
         public float getMultiply() { return Float.isFinite(multiply) ? clamp(multiply, 0f, 100f) : 1f; }
     }
 
     public static final class Condition {
+        private float chance = 1f;
         private Float healthMin;
         private Float healthMax;
         private Float targetHealthMin;
@@ -66,6 +66,7 @@ public final class TraitConfig {
         private Boolean onGround;
         private Boolean inWater;
 
+        public float getChance() { return Float.isFinite(chance) ? clamp(chance, 0f, 1f) : 1f; }
         public Float getHealthMin() { return ratio(healthMin); }
         public Float getHealthMax() { return ratio(healthMax); }
         public Float getTargetHealthMin() { return ratio(targetHealthMin); }
@@ -81,15 +82,14 @@ public final class TraitConfig {
     }
 
     public static final class AfterHit {
-        private Condition condition;
-        private float chance = 1f;
+        @SerializedName(value = "conditions", alternate = {"condition"})
+        private Condition conditions;
         private Map<String, PotionSpec> potions;
         private JsonElement heal;
         private JsonElement healthPercent;
         private JsonElement healthDelta;
 
-        public Condition getCondition() { return condition; }
-        public float getChance() { return Float.isFinite(chance) ? clamp(chance, 0f, 1f) : 1f; }
+        public Condition getConditions() { return conditions; }
         public Map<String, PotionSpec> getPotions() { return potions; }
         public JsonElement getHeal() { return heal; }
         public JsonElement getHealthPercent() { return healthPercent; }

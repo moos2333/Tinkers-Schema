@@ -11,6 +11,7 @@ public final class TraitCondition {
     private static final byte TRUE = 1;
     private static final byte FALSE = 2;
 
+    private final float chance;
     private final float healthMin;
     private final float healthMax;
     private final float targetHealthMin;
@@ -23,6 +24,7 @@ public final class TraitCondition {
 
     public TraitCondition(TraitConfig.Condition source) {
         if (source == null) {
+            this.chance = 1f;
             this.healthMin = Float.NaN;
             this.healthMax = Float.NaN;
             this.targetHealthMin = Float.NaN;
@@ -34,6 +36,7 @@ public final class TraitCondition {
             this.any = false;
             return;
         }
+        this.chance = source.getChance();
         this.healthMin = value(source.getHealthMin());
         this.healthMax = value(source.getHealthMax());
         this.targetHealthMin = value(source.getTargetHealthMin());
@@ -47,7 +50,7 @@ public final class TraitCondition {
                 || critical != UNSET || sprinting != UNSET || onGround != UNSET || inWater != UNSET;
     }
 
-    public boolean isEmpty() { return !any; }
+    public boolean isEmpty() { return !any && chance >= 1f; }
 
     public boolean test(EntityLivingBase attacker, EntityLivingBase victim, boolean criticalHit) {
         if (!any) return true;
@@ -68,12 +71,12 @@ public final class TraitCondition {
         return matches(critical, criticalHit);
     }
 
-    public static boolean roll(float chance, Random random) {
+    public boolean roll(Random random) {
         if (chance >= 1f) return true;
         return chance > 0f && random != null && random.nextFloat() < chance;
     }
 
-    public static boolean rollDeterministic(float chance, int seed) {
+    public boolean rollDeterministic(int seed) {
         if (chance >= 1f) return true;
         if (chance <= 0f) return false;
         int hash = seed * 0x45D9F3B;

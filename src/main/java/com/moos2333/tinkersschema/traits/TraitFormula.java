@@ -9,28 +9,28 @@ public final class TraitFormula {
     private static final float MAX_ADD = 1_000_000f;
 
     private final float flat;
-    private final float baseCoeff;
+    private final float percent;
     private final float multiply;
 
     public TraitFormula(TraitConfig.Hook source) {
         if (source == null) {
             this.flat = 0f;
-            this.baseCoeff = 0f;
+            this.percent = 0f;
             this.multiply = 1f;
             return;
         }
         float[] add = parseAdd(source.getAdd());
         this.flat = add[0];
-        this.baseCoeff = add[1];
+        this.percent = add[1];
         this.multiply = source.getMultiply();
     }
 
     public boolean isIdentity() {
-        return flat == 0f && baseCoeff == 0f && multiply == 1f;
+        return flat == 0f && percent == 0f && multiply == 1f;
     }
 
     public float apply(float current, float base) {
-        return (current + flat + base * baseCoeff) * multiply;
+        return (current + flat + base * percent) * multiply;
     }
 
     public int applyInt(int current, int base) {
@@ -46,13 +46,14 @@ public final class TraitFormula {
         }
         if (element.isJsonObject()) {
             JsonObject obj = element.getAsJsonObject();
-            return new float[]{number(obj, "flat"), number(obj, "base")};
+            JsonElement percent = obj.get("percent");
+            if (percent == null) percent = obj.get("base");
+            return new float[]{number(obj.get("flat")), number(percent)};
         }
         return new float[]{0f, 0f};
     }
 
-    private static float number(JsonObject obj, String key) {
-        JsonElement value = obj.get(key);
+    private static float number(JsonElement value) {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) return 0f;
         return clamp(value.getAsFloat());
     }

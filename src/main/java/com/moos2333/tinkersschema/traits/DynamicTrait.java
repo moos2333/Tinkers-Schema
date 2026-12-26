@@ -99,7 +99,7 @@ public final class DynamicTrait extends AbstractTrait {
         if (hook == null || hook.formula.isIdentity() || !hook.condition.test(attacker, victim, critical)) {
             return newDamage;
         }
-        if (!TraitCondition.roll(hook.chance, random(attacker))) return newDamage;
+        if (!hook.condition.roll(random(attacker))) return newDamage;
         return hook.formula.apply(newDamage, damage);
     }
 
@@ -109,7 +109,7 @@ public final class DynamicTrait extends AbstractTrait {
         if (knockback == null || knockback.formula.isIdentity() || !knockback.condition.test(attacker, victim, critical)) {
             return currentKnock;
         }
-        if (!TraitCondition.roll(knockback.chance, random(attacker))) return currentKnock;
+        if (!knockback.condition.roll(random(attacker))) return currentKnock;
         return knockback.formula.apply(currentKnock, knock);
     }
 
@@ -118,9 +118,10 @@ public final class DynamicTrait extends AbstractTrait {
         if (mining == null || mining.formula.isIdentity() || event == null) return;
         EntityPlayer player = event.getEntityPlayer();
         if (!mining.condition.test(player, null, false)) return;
-        int seed = (player != null ? player.getEntityId() : 0) ^ event.getPos().hashCode()
+        int seed = (player != null ? player.getEntityId() : 0)
+                ^ (event.getPos() != null ? event.getPos().hashCode() : 0)
                 ^ (stack.getTagCompound() != null ? stack.getTagCompound().hashCode() : 0);
-        if (!TraitCondition.rollDeterministic(mining.chance, seed)) return;
+        if (!mining.condition.rollDeterministic(seed)) return;
         float speed = mining.formula.apply(event.getNewSpeed(), event.getOriginalSpeed());
         event.setNewSpeed(Float.isFinite(speed) && speed > 0f ? speed : 0f);
     }
@@ -131,7 +132,7 @@ public final class DynamicTrait extends AbstractTrait {
                 || !this.durability.condition.test(entity, null, false)) {
             return newDamage;
         }
-        if (!TraitCondition.roll(this.durability.chance, random(entity))) return newDamage;
+        if (!this.durability.condition.roll(random(entity))) return newDamage;
         return this.durability.formula.applyInt(newDamage, damage);
     }
 
@@ -149,12 +150,10 @@ public final class DynamicTrait extends AbstractTrait {
     private static final class Hook {
         final TraitCondition condition;
         final TraitFormula formula;
-        final float chance;
 
         private Hook(TraitConfig.Hook source) {
-            this.condition = new TraitCondition(source.getCondition());
+            this.condition = new TraitCondition(source.getConditions());
             this.formula = new TraitFormula(source);
-            this.chance = source.getChance();
         }
 
         static Hook of(TraitConfig.Hook source) {
