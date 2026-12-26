@@ -169,7 +169,7 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 
 ### Custom Traits
 
-Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, then reference their `id` in a tool config's `traits` list. One trait per file, or a JSON array of traits in one file. Blocks are grouped by what they do; omit any you don't need.
+Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, then reference their `id` in a tool config's `traits` list. One trait per file, or a JSON array of traits in one file. For a single-trait file you can omit `id` and let the file name supply it (`bloodlust.json` → `bloodlust`); entries in an array must each declare `id`. Blocks are grouped by what they do; omit any you don't need.
 
 ```json
 {
@@ -224,8 +224,8 @@ result = (current + flat + base × add.percent) × multiply
 | Field | Description |
 |---|---|
 | `potions` | Map of potion IDs to `{ duration, amplifier, target }`; duration in ticks |
-| `heal` | Healing amount (number or `{ amount, target }`) |
-| `healthPercent` / `healthDelta` | Health change by max-health fraction or flat amount; negative values deal health loss |
+| `heal` | Healing amount (number or `{ amount, target }`); defaults to `player` |
+| `healthPercent` / `healthDelta` | Health change by max-health fraction or flat amount, defaulting to `target`; negative values deal health loss |
 
 Names and descriptions use the standard Tinkers' Construct localization keys in `lang/en_us.lang` and `lang/zh_cn.lang`:
 

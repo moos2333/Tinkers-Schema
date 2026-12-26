@@ -30,7 +30,8 @@ public final class TraitFormula {
     }
 
     public float apply(float current, float base) {
-        return (current + flat + base * percent) * multiply;
+        float value = (current + flat + base * percent) * multiply;
+        return Float.isFinite(value) ? value : current;
     }
 
     public int applyInt(int current, int base) {

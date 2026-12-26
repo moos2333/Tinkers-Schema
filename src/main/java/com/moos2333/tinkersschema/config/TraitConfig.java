@@ -34,8 +34,8 @@ public final class TraitConfig {
         private int durabilityBonus;
         private int modifierSlots;
 
-        public float getAttackBonus() { return clamp(attackBonus, -MAX_BONUS, MAX_BONUS); }
-        public float getMiningSpeedBonus() { return clamp(miningSpeedBonus, -MAX_BONUS, MAX_BONUS); }
+        public float getAttackBonus() { return finite(attackBonus) ? clamp(attackBonus, -MAX_BONUS, MAX_BONUS) : 0f; }
+        public float getMiningSpeedBonus() { return finite(miningSpeedBonus) ? clamp(miningSpeedBonus, -MAX_BONUS, MAX_BONUS) : 0f; }
         public float getAttackSpeedMultiplier() {
             return attackSpeedMultiplier > 0f && Float.isFinite(attackSpeedMultiplier)
                     ? Math.min(attackSpeedMultiplier, 100f) : 1f;
@@ -108,6 +108,10 @@ public final class TraitConfig {
 
     private static final float MAX_BONUS = 1_000_000f;
     private static final int MAX_INT_BONUS = Integer.MAX_VALUE / 4;
+
+    private static boolean finite(float value) {
+        return Float.isFinite(value);
+    }
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(value, max));

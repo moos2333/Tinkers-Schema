@@ -53,6 +53,7 @@ public final class DynamicToolRegister {
                 TinkersSchema.LOGGER.error("Failed to register tool '{}'", config.getId(), e);
             }
         }
+        ToolConfigLoader.clear();
     }
 
     public static List<ToolCore> getDynamicTools() {

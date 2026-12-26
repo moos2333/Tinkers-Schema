@@ -32,6 +32,8 @@ public final class TraitConfigLoader {
         if (files == null) return;
         Arrays.sort(files);
         for (File file : files) {
+            String name = file.getName();
+            String fallbackId = name.substring(0, name.length() - 5);
             try {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
                 if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
@@ -39,19 +41,22 @@ public final class TraitConfigLoader {
                     TraitConfig[] configs = GSON.fromJson(content, TraitConfig[].class);
                     if (configs != null) {
                         for (TraitConfig config : configs) {
-                            loadOne(config, ids, logger, file.getName());
+                            loadOne(config, ids, logger, name, null);
                         }
                     }
                 } else {
-                    loadOne(GSON.fromJson(content, TraitConfig.class), ids, logger, file.getName());
+                    loadOne(GSON.fromJson(content, TraitConfig.class), ids, logger, name, fallbackId);
                 }
             } catch (Exception e) {
-                logger.error("Failed to load: {}", file.getName(), e);
+                logger.error("Failed to load: {}", name, e);
             }
         }
     }
 
-    private static void loadOne(TraitConfig config, Set<String> ids, Logger logger, String name) {
+    private static void loadOne(TraitConfig config, Set<String> ids, Logger logger, String name, String fallbackId) {
+        if (config != null && (config.getId() == null || config.getId().trim().isEmpty())) {
+            config.setId(fallbackId);
+        }
         if (config != null && register(config, ids)) {
             logger.info("Loaded custom trait '{}'", config.getId());
         } else {
@@ -63,7 +68,7 @@ public final class TraitConfigLoader {
         String id = config.getId();
         if (id == null || id.trim().isEmpty()) return false;
         String normalized = Util.sanitizeLocalizationString(id.trim());
-        if (normalized.isEmpty() || !ids.add(normalized)) return false;
+        if (normalized == null || normalized.isEmpty() || !ids.add(normalized)) return false;
         if (TinkerRegistry.getTrait(normalized) != null || TinkerRegistry.getModifier(normalized) != null) {
             return false;
         }

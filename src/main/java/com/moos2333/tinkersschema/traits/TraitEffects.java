@@ -18,6 +18,8 @@ public final class TraitEffects {
 
     private static final float MAX_AMOUNT = 1_000_000f;
 
+    public static final TraitEffects EMPTY = new TraitEffects(null);
+
     private final TraitCondition condition;
     private final Map<Potion, PotionSpec> potions;
     private final Amount heal;
@@ -37,9 +39,9 @@ public final class TraitEffects {
         }
         this.condition = new TraitCondition(source.getConditions());
         this.potions = resolvePotions(source.getPotions());
-        this.heal = Amount.of(source.getHeal(), false);
-        this.healthPercent = Amount.of(source.getHealthPercent(), true);
-        this.healthDelta = Amount.of(source.getHealthDelta(), true);
+        this.heal = Amount.of(source.getHeal(), false, true);
+        this.healthPercent = Amount.of(source.getHealthPercent(), true, false);
+        this.healthDelta = Amount.of(source.getHealthDelta(), true, false);
         this.empty = potions.isEmpty() && heal == null && healthPercent == null && healthDelta == null;
     }
 
@@ -121,10 +123,10 @@ public final class TraitEffects {
             this.player = player;
         }
 
-        static Amount of(JsonElement element, boolean signed) {
+        static Amount of(JsonElement element, boolean signed, boolean defaultPlayer) {
             if (element == null || element.isJsonNull()) return null;
             float value;
-            boolean player = false;
+            boolean player = defaultPlayer;
             if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
                 value = element.getAsFloat();
             } else if (element.isJsonObject()) {
@@ -133,7 +135,9 @@ public final class TraitEffects {
                 value = amount != null && amount.isJsonPrimitive() && amount.getAsJsonPrimitive().isNumber()
                         ? amount.getAsFloat() : 0f;
                 JsonElement target = obj.get("target");
-                player = target != null && target.isJsonPrimitive() && isPlayer(target.getAsString());
+                if (target != null && target.isJsonPrimitive()) {
+                    player = isPlayer(target.getAsString());
+                }
             } else {
                 return null;
             }

@@ -69,4 +69,9 @@ public final class ToolConfigLoader {
     public static List<ToolConfig> getConfigs() {
         return Collections.unmodifiableList(CONFIGS);
     }
+
+    public static void clear() {
+        CONFIGS.clear();
+        IDS.clear();
+    }
 }

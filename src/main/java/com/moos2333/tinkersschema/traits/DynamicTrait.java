@@ -23,6 +23,7 @@ import java.util.Random;
 public final class DynamicTrait extends AbstractTrait {
 
     private static final int DEFAULT_COLOR = 0xFFFFFF;
+    private static final Hook EMPTY_HOOK = new Hook(null);
 
     private final float attackBonus;
     private final float miningSpeedBonus;
@@ -49,7 +50,8 @@ public final class DynamicTrait extends AbstractTrait {
         this.knockback = Hook.of(config.getKnockback());
         this.mining = Hook.of(config.getMining());
         this.durability = Hook.of(config.getDurability());
-        this.afterHit = new TraitEffects(config.getAfterHit());
+        TraitConfig.AfterHit afterHit = config.getAfterHit();
+        this.afterHit = afterHit == null ? TraitEffects.EMPTY : new TraitEffects(afterHit);
     }
 
     private static Map<Enchantment, Integer> resolveEnchantments(Map<String, Integer> source) {
@@ -65,22 +67,26 @@ public final class DynamicTrait extends AbstractTrait {
             }
             if (enchantment == null) continue;
             int level = Math.max(1, Math.min(entry.getValue(), Short.MAX_VALUE));
-            resolved.merge(enchantment, level, Integer::sum);
+            int prev = resolved.getOrDefault(enchantment, 0);
+            resolved.put(enchantment, Math.min(prev + level, Short.MAX_VALUE));
         }
         return resolved.isEmpty() ? Collections.emptyMap() : resolved;
     }
 
     @Override
     public void applyEffect(NBTTagCompound root, NBTTagCompound tag) {
+        if (root == null) return;
         if (!TinkerUtil.hasTrait(root, identifier)) {
-            boolean modified = false;
-            ToolNBT data = TagUtil.getToolStats(root);
-            if (attackBonus != 0f) { data.attack += attackBonus; modified = true; }
-            if (miningSpeedBonus != 0f) { data.speed += miningSpeedBonus; modified = true; }
-            if (attackSpeedMultiplier != 1f) { data.attackSpeedMultiplier *= attackSpeedMultiplier; modified = true; }
-            if (durabilityBonus != 0) { data.durability += durabilityBonus; modified = true; }
-            if (modifierSlots != 0) { data.modifiers += modifierSlots; modified = true; }
-            if (modified) TagUtil.setToolTag(root, data.get());
+            if (attackBonus != 0f || miningSpeedBonus != 0f || attackSpeedMultiplier != 1f
+                    || durabilityBonus != 0 || modifierSlots != 0) {
+                ToolNBT data = TagUtil.getToolStats(root);
+                if (attackBonus != 0f) data.attack += attackBonus;
+                if (miningSpeedBonus != 0f) data.speed += miningSpeedBonus;
+                if (attackSpeedMultiplier != 1f) data.attackSpeedMultiplier *= attackSpeedMultiplier;
+                if (durabilityBonus != 0) data.durability += durabilityBonus;
+                if (modifierSlots != 0) data.modifiers += modifierSlots;
+                TagUtil.setToolTag(root, data.get());
+            }
 
             for (Map.Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
                 int cap = Math.min(entry.getValue(), entry.getKey().getMaxLevel());
@@ -96,44 +102,37 @@ public final class DynamicTrait extends AbstractTrait {
     public float damage(ItemStack stack, EntityLivingBase attacker, EntityLivingBase victim,
                         float damage, float newDamage, boolean critical) {
         Hook hook = this.damage;
-        if (hook == null || hook.formula.isIdentity() || !hook.condition.test(attacker, victim, critical)) {
-            return newDamage;
-        }
-        if (!hook.condition.roll(random(attacker))) return newDamage;
+        if (!ready(hook, attacker, victim, critical) || !hook.condition.roll(random(attacker))) return newDamage;
         return hook.formula.apply(newDamage, damage);
     }
 
     @Override
     public float knockBack(ItemStack stack, EntityLivingBase attacker, EntityLivingBase victim,
                            float damage, float knock, float currentKnock, boolean critical) {
-        if (knockback == null || knockback.formula.isIdentity() || !knockback.condition.test(attacker, victim, critical)) {
-            return currentKnock;
-        }
-        if (!knockback.condition.roll(random(attacker))) return currentKnock;
-        return knockback.formula.apply(currentKnock, knock);
+        Hook hook = this.knockback;
+        if (!ready(hook, attacker, victim, critical) || !hook.condition.roll(random(attacker))) return currentKnock;
+        return hook.formula.apply(currentKnock, knock);
     }
 
     @Override
     public void miningSpeed(ItemStack stack, PlayerEvent.BreakSpeed event) {
-        if (mining == null || mining.formula.isIdentity() || event == null) return;
+        Hook hook = this.mining;
+        if (event == null || hook.formula.isIdentity()) return;
         EntityPlayer player = event.getEntityPlayer();
-        if (!mining.condition.test(player, null, false)) return;
+        if (!hook.condition.test(player, null, false)) return;
         int seed = (player != null ? player.getEntityId() : 0)
                 ^ (event.getPos() != null ? event.getPos().hashCode() : 0)
-                ^ (stack.getTagCompound() != null ? stack.getTagCompound().hashCode() : 0);
-        if (!mining.condition.rollDeterministic(seed)) return;
-        float speed = mining.formula.apply(event.getNewSpeed(), event.getOriginalSpeed());
-        event.setNewSpeed(Float.isFinite(speed) && speed > 0f ? speed : 0f);
+                ^ (stack != null && stack.getTagCompound() != null ? stack.getTagCompound().hashCode() : 0);
+        if (!hook.condition.rollDeterministic(seed)) return;
+        float speed = hook.formula.apply(event.getNewSpeed(), event.getOriginalSpeed());
+        event.setNewSpeed(speed > 0f ? speed : 0f);
     }
 
     @Override
     public int onToolDamage(ItemStack stack, int damage, int newDamage, EntityLivingBase entity) {
-        if (this.durability == null || this.durability.formula.isIdentity()
-                || !this.durability.condition.test(entity, null, false)) {
-            return newDamage;
-        }
-        if (!this.durability.condition.roll(random(entity))) return newDamage;
-        return this.durability.formula.applyInt(newDamage, damage);
+        Hook hook = this.durability;
+        if (!ready(hook, entity, null, false) || !hook.condition.roll(random(entity))) return newDamage;
+        return hook.formula.applyInt(newDamage, damage);
     }
 
     @Override
@@ -141,6 +140,10 @@ public final class DynamicTrait extends AbstractTrait {
                          float damageDealt, boolean critical, boolean impact) {
         if (afterHit.isEmpty()) return;
         afterHit.apply(attacker, victim, damageDealt, critical, random(attacker));
+    }
+
+    private static boolean ready(Hook hook, EntityLivingBase attacker, EntityLivingBase victim, boolean critical) {
+        return !hook.formula.isIdentity() && hook.condition.test(attacker, victim, critical);
     }
 
     private static Random random(EntityLivingBase entity) {
@@ -152,12 +155,12 @@ public final class DynamicTrait extends AbstractTrait {
         final TraitFormula formula;
 
         private Hook(TraitConfig.Hook source) {
-            this.condition = new TraitCondition(source.getConditions());
+            this.condition = new TraitCondition(source != null ? source.getConditions() : null);
             this.formula = new TraitFormula(source);
         }
 
         static Hook of(TraitConfig.Hook source) {
-            return source == null ? null : new Hook(source);
+            return source == null ? EMPTY_HOOK : new Hook(source);
         }
     }
 }

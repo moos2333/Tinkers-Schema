@@ -54,18 +54,19 @@ public final class TraitCondition {
 
     public boolean test(EntityLivingBase attacker, EntityLivingBase victim, boolean criticalHit) {
         if (!any) return true;
-        boolean needAttacker = !Float.isNaN(healthMin) || !Float.isNaN(healthMax)
-                || sprinting != UNSET || onGround != UNSET || inWater != UNSET;
+        boolean needHealth = !Float.isNaN(healthMin) || !Float.isNaN(healthMax);
+        boolean needTargetHealth = !Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax);
+        boolean needAttacker = needHealth || sprinting != UNSET || onGround != UNSET || inWater != UNSET;
         if (needAttacker && attacker == null) return false;
-        if ((!Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax)) && victim == null) return false;
+        if (needTargetHealth && victim == null) return false;
 
         if (attacker != null) {
-            if (!inRange(attacker.getHealth() / attacker.getMaxHealth(), healthMin, healthMax)) return false;
+            if (needHealth && !inRange(ratio(attacker), healthMin, healthMax)) return false;
             if (!matches(sprinting, attacker.isSprinting())) return false;
             if (!matches(onGround, attacker.onGround)) return false;
             if (!matches(inWater, attacker.isInWater())) return false;
         }
-        if (victim != null && !inRange(victim.getHealth() / victim.getMaxHealth(), targetHealthMin, targetHealthMax)) {
+        if (victim != null && needTargetHealth && !inRange(ratio(victim), targetHealthMin, targetHealthMax)) {
             return false;
         }
         return matches(critical, criticalHit);
@@ -82,6 +83,11 @@ public final class TraitCondition {
         int hash = seed * 0x45D9F3B;
         hash ^= hash >>> 16;
         return (hash & 0xFFFF) / 65536f < chance;
+    }
+
+    private static float ratio(EntityLivingBase entity) {
+        float max = entity.getMaxHealth();
+        return max > 0f ? entity.getHealth() / max : 0f;
     }
 
     private static float value(Float source) {
