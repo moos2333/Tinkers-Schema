@@ -99,7 +99,7 @@ public final class TraitConfig {
     public static final class PotionSpec {
         private int duration = 100;
         private int amplifier;
-        private String target = "target";
+        private String target;
 
         public int getDuration() { return Math.max(1, Math.min(duration, 32767)); }
         public int getAmplifier() { return Math.max(0, Math.min(amplifier, 255)); }

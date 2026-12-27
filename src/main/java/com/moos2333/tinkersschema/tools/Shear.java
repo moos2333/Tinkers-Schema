@@ -18,19 +18,21 @@ import java.util.Random;
 public final class Shear {
 
     public boolean apply(ItemStack stack, EntityPlayer player, EntityLivingBase target, EnumHand hand) {
-        if (!(target instanceof IShearable)) return false;
-        if (ToolHelper.isBroken(stack)) return false;
+        if (player == null || !(target instanceof IShearable) || ToolHelper.isBroken(stack)) return false;
+        World world = player.getEntityWorld();
+        if (world == null) return false;
 
         IShearable shearable = (IShearable) target;
-        World world = player.getEntityWorld();
         BlockPos pos = target.getPosition();
         if (!shearable.isShearable(stack, world, pos)) return false;
 
         if (!world.isRemote) {
             int fortune = EnchantmentHelper.getEnchantmentLevel(Enchantments.FORTUNE, stack);
             List<ItemStack> drops = shearable.onSheared(stack, world, pos, fortune);
+            if (drops == null) return true;
             Random random = world.rand;
             for (ItemStack drop : drops) {
+                if (drop == null || drop.isEmpty()) continue;
                 EntityItem entity = target.entityDropItem(drop, 1f);
                 if (entity == null) continue;
                 entity.motionY += random.nextFloat() * 0.05f;

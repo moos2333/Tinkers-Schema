@@ -44,7 +44,13 @@ public final class PartTypeResolver {
         if (itemName == null) {
             throw new IllegalArgumentException("Part item is null");
         }
-        Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(itemName));
+        ResourceLocation location;
+        try {
+            location = new ResourceLocation(itemName.trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid tool part item: " + itemName, e);
+        }
+        Item item = ForgeRegistries.ITEMS.getValue(location);
         if (!(item instanceof IToolPart)) {
             throw new IllegalArgumentException("Not a Tinkers' tool part: " + itemName);
         }

@@ -4,14 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.moos2333.tinkersschema.config.TraitConfig;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Random;
 
 public final class TraitEffects {
@@ -21,7 +14,7 @@ public final class TraitEffects {
     public static final TraitEffects EMPTY = new TraitEffects(null);
 
     private final TraitCondition condition;
-    private final Map<Potion, PotionSpec> potions;
+    private final PotionEffects potions;
     private final Amount heal;
     private final Amount healthPercent;
     private final Amount healthDelta;
@@ -30,7 +23,7 @@ public final class TraitEffects {
     public TraitEffects(TraitConfig.AfterHit source) {
         if (source == null) {
             this.condition = new TraitCondition(null);
-            this.potions = Collections.emptyMap();
+            this.potions = PotionEffects.EMPTY;
             this.heal = null;
             this.healthPercent = null;
             this.healthDelta = null;
@@ -38,7 +31,7 @@ public final class TraitEffects {
             return;
         }
         this.condition = new TraitCondition(source.getConditions());
-        this.potions = resolvePotions(source.getPotions());
+        this.potions = PotionEffects.from(source.getPotions(), false);
         this.heal = Amount.of(source.getHeal(), false, true);
         this.healthPercent = Amount.of(source.getHealthPercent(), true, false);
         this.healthDelta = Amount.of(source.getHealthDelta(), true, false);
@@ -54,12 +47,7 @@ public final class TraitEffects {
         if (!condition.test(attacker, victim, critical)) return;
         if (!condition.roll(random)) return;
 
-        for (Map.Entry<Potion, PotionSpec> entry : potions.entrySet()) {
-            EntityLivingBase target = entry.getValue().player ? attacker : victim;
-            if (target != null && target.isEntityAlive()) {
-                target.addPotionEffect(new PotionEffect(entry.getKey(), entry.getValue().duration, entry.getValue().amplifier));
-            }
-        }
+        potions.apply(attacker, victim, 1f);
         applyAmount(heal, attacker, victim, false);
         applyAmount(healthPercent, attacker, victim, true);
         applyAmount(healthDelta, attacker, victim, true);
@@ -78,40 +66,6 @@ public final class TraitEffects {
         }
         float next = Math.max(0f, Math.min(max, target.getHealth() + value));
         target.setHealth(next);
-    }
-
-    private static Map<Potion, PotionSpec> resolvePotions(Map<String, TraitConfig.PotionSpec> source) {
-        if (source == null || source.isEmpty() || ForgeRegistries.POTIONS == null) return Collections.emptyMap();
-        Map<Potion, PotionSpec> resolved = new HashMap<>();
-        for (Map.Entry<String, TraitConfig.PotionSpec> entry : source.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) continue;
-            Potion potion;
-            try {
-                potion = ForgeRegistries.POTIONS.getValue(new ResourceLocation(entry.getKey()));
-            } catch (IllegalArgumentException e) {
-                continue;
-            }
-            if (potion == null) continue;
-            TraitConfig.PotionSpec spec = entry.getValue();
-            resolved.put(potion, new PotionSpec(spec.getDuration(), spec.getAmplifier(), isPlayer(spec.getTarget())));
-        }
-        return resolved.isEmpty() ? Collections.emptyMap() : resolved;
-    }
-
-    private static boolean isPlayer(String name) {
-        return "player".equalsIgnoreCase(name);
-    }
-
-    private static final class PotionSpec {
-        final int duration;
-        final int amplifier;
-        final boolean player;
-
-        PotionSpec(int duration, int amplifier, boolean player) {
-            this.duration = duration;
-            this.amplifier = amplifier;
-            this.player = player;
-        }
     }
 
     private static final class Amount {
@@ -136,7 +90,7 @@ public final class TraitEffects {
                         ? amount.getAsFloat() : 0f;
                 JsonElement target = obj.get("target");
                 if (target != null && target.isJsonPrimitive()) {
-                    player = isPlayer(target.getAsString());
+                    player = PotionEffects.isPlayer(target.getAsString());
                 }
             } else {
                 return null;

@@ -74,7 +74,15 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
         if (ids == null || ids.isEmpty()) return null;
         List<Item> result = new ArrayList<>(ids.size());
         for (String id : ids) {
-            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
+            if (id == null || id.trim().isEmpty()) continue;
+            ResourceLocation location;
+            try {
+                location = new ResourceLocation(id.trim());
+            } catch (IllegalArgumentException e) {
+                TinkersSchema.LOGGER.warn("Invalid ammo item: {}", id);
+                continue;
+            }
+            Item item = ForgeRegistries.ITEMS.getValue(location);
             if (item == null) {
                 TinkersSchema.LOGGER.warn("Unknown ammo item: {}", id);
                 continue;

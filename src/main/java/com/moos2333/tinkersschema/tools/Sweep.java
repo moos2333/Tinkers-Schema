@@ -28,7 +28,9 @@ public final class Sweep {
     }
 
     public void apply(ItemStack stack, EntityLivingBase attacker, Entity target, float damage) {
-        if (ToolHelper.isBroken(stack)) return;
+        if (attacker == null || target == null || ToolHelper.isBroken(stack)) return;
+        World world = attacker.getEntityWorld();
+        if (world == null) return;
         if (attacker instanceof EntityPlayer
                 && ((EntityPlayer) attacker).getCooledAttackStrength(0.5f) <= 0.9f) return;
         if (attacker.isSprinting()) return;
@@ -38,7 +40,6 @@ public final class Sweep {
         if (!attacker.onGround) return;
         if (attacker.prevLimbSwingAmount - attacker.limbSwingAmount >= attacker.getAIMoveSpeed()) return;
 
-        World world = attacker.getEntityWorld();
         List<EntityLivingBase> victims = world.getEntitiesWithinAABB(
                 EntityLivingBase.class, target.getEntityBoundingBox().grow(radius, 0.25d, radius));
         float sweepDamage = multiplier > 0f ? damage * multiplier : 1f;

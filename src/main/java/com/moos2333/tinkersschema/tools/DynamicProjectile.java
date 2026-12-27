@@ -146,8 +146,11 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     public EntityProjectileBase getProjectile(ItemStack stack, ItemStack launcher, World world, EntityPlayer player,
                                               float speed, float inaccuracy, float progress, boolean usedAmmo) {
         ItemStack projectile = getProjectileStack(stack, world, player, usedAmmo);
-        float deviation = 1f - 1f / Math.max(0.01f, ProjectileNBT.from(stack).accuracy);
-        float spread = inaccuracy - deviation * speed * 0.5f;
+        float accuracy = ProjectileNBT.from(stack).accuracy;
+        float deviation = 1f - 1f / (Float.isFinite(accuracy) ? Math.max(0.01f, accuracy) : 1f);
+        float safeInaccuracy = Float.isFinite(inaccuracy) ? inaccuracy : 0f;
+        float spread = safeInaccuracy - deviation * speed * 0.5f;
+        if (!Float.isFinite(spread)) spread = safeInaccuracy;
         switch (projectileKind) {
             case ARROW: return new EntityArrow(world, player, speed, spread, progress, projectile, launcher);
             case BOLT:  return new EntityBolt(world, player, speed, spread, progress, projectile, launcher);

@@ -69,11 +69,12 @@ public final class Harvest {
             float chance = ForgeEventFactory.fireBlockHarvesting(drops, world, pos, state, fortune, 1f, false, player);
 
             IPlantable seed = null;
-            ItemStack seedDrop = null;
-            for (ItemStack drop : drops) {
+            int seedIndex = -1;
+            for (int i = 0; i < drops.size(); i++) {
+                ItemStack drop = drops.get(i);
                 if (!drop.isEmpty() && drop.getItem() instanceof IPlantable) {
                     seed = (IPlantable) drop.getItem();
-                    seedDrop = drop;
+                    seedIndex = i;
                     break;
                 }
             }
@@ -84,10 +85,11 @@ public final class Harvest {
                 IBlockState soil = world.getBlockState(below);
                 if (soil.getBlock().canSustainPlant(soil, world, below, EnumFacing.UP, seed)) {
                     IBlockState plant = seed.getPlant(world, pos);
-                    if (plant != state) {
+                    if (plant != null && !plant.equals(state)) {
                         world.setBlockState(pos, plant);
+                        ItemStack seedDrop = drops.get(seedIndex);
                         seedDrop.shrink(1);
-                        if (seedDrop.isEmpty()) drops.remove(seedDrop);
+                        if (seedDrop.isEmpty()) drops.remove(seedIndex);
                         ToolHelper.damageTool(stack, 1, player);
                     }
                     replanted = true;

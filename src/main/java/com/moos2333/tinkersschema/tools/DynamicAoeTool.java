@@ -21,6 +21,7 @@ import slimeknights.tconstruct.library.tools.AoeToolCore;
 import slimeknights.tconstruct.library.tools.ToolNBT;
 import slimeknights.tconstruct.library.utils.ToolHelper;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -44,7 +45,8 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
         this.abilities = Abilities.from(config);
 
         int[] range = config.getAoeRange();
-        this.aoeRange = (range != null && range.length >= 3) ? range : new int[]{1, 1, 1};
+        this.aoeRange = (range != null && range.length >= 3)
+                ? Arrays.copyOf(range, 3) : new int[]{1, 1, 1};
 
         setRegistryName(config.getResourceLocation());
         setTranslationKey(config.getTranslationKey());

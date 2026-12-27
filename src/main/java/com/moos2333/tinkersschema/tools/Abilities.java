@@ -2,6 +2,7 @@ package com.moos2333.tinkersschema.tools;
 
 import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.config.ToolConfig;
+import com.moos2333.tinkersschema.traits.PotionEffects;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -79,13 +80,17 @@ public final class Abilities {
 
         int effect;
         switch (cfg.getEffect().toLowerCase(java.util.Locale.ROOT)) {
-            case "lunge": effect = 0; break;
-            case "slam":  effect = 1; break;
-            case "boost": effect = 2; break;
+            case "lunge":  effect = Charge.LUNGE; break;
+            case "slam":   effect = Charge.SLAM; break;
+            case "boost":  effect = Charge.BOOST; break;
+            case "potion": effect = Charge.POTION; break;
             default: return null;
         }
+        PotionEffects potions = effect == Charge.POTION
+                ? PotionEffects.from(cfg.getPotions(), true) : PotionEffects.EMPTY;
+        if (effect == Charge.POTION && potions.isEmpty()) return null;
         return new Charge(effect, cfg.getChargeTime(), cfg.getMinCharge(), cfg.getPower(),
-                cfg.getCooldown(), cfg.getRange());
+                cfg.getCooldown(), cfg.getRange(), potions);
     }
 
     public void dealDamage(ItemStack stack, EntityLivingBase attacker, Entity target, float damage, boolean hit) {

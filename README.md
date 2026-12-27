@@ -120,6 +120,7 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 |---|---|---|
 | Combat | `sweep`, `charge` (`slam`), `offhand`, `disableShield` | see each ability |
 | Mobility | `charge` (`lunge`, `boost`) | `sword`, `harvest` |
+| Support | `charge` (`potion`) | `sword`, `harvest` |
 | Terrain | `ground` | every tool type |
 | Gathering | `harvest`, `shear` | `harvest`: every tool; `shear`: `sword`, `harvest` |
 
@@ -145,16 +146,17 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 |---|---|---|
 | `radius` | `0` | Extra crops harvested around the clicked block, capped at `4`; `0` harvests only the clicked block |
 
-`abilities.charge` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, and `boost` pushes the player forward while grounded. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
+`abilities.charge` holds right-click to charge and releases the effect on let go. It is available on `sword` and `harvest` tools only; `bow`, `thrown` and `ammo` already own their right-click and ignore it. `lunge` dashes forward, `slam` strikes an entity in front with damage scaled by the tool's actual attack, `boost` pushes the player forward while grounded, and `potion` applies the configured potion effects to the user. The `slam` damage goes through the tool's traits, so critical hits, trait damage modifiers and trait hit effects all apply, and it costs one durability. No attack-speed attribute modifiers are used.
 
 | Field | Default | Description |
 |---|---|---|
-| `effect` | — | `lunge`, `slam` or `boost`; any other value leaves the ability off |
+| `effect` | — | `lunge`, `slam`, `boost` or `potion`; any other value leaves the ability off |
 | `chargeTime` | `30` | Ticks for a full charge, capped at `72000` |
 | `minCharge` | `5` | Ticks needed before the effect fires, capped at `chargeTime` |
 | `power` | `1.0` | Effect strength, capped at `10.0` |
 | `range` | `3.2` | Reach of the `slam` raytrace, capped at `16.0` |
 | `cooldown` | `20` | Item cooldown ticks after release, capped at `600` |
+| `potions` | — | For `potion`: potion IDs mapped to `{ duration, amplifier, target }`, as in custom traits; duration is the full-charge value and scales with charge time, `target` defaults to `player` |
 
 `abilities.offhand` attacks with the tool held in the off-hand when right-clicking, at a three-block reach. Its damage comes from the off-hand tool alone and runs through the full trait chain, independent of the main-hand weapon. The target's hurt resistance and last damage are saved and restored around the hit, so off-hand attacks neither grant nor consume the target's invulnerability ticks. Cooldown is derived from attack speed (`max(5, ceil(20 / speed × cooldownMultiplier))`). It is available on `sword` and `harvest` tools only, and works alongside `charge`: main-hand right-click charges, off-hand right-click attacks.
 

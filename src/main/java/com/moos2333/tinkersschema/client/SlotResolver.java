@@ -25,8 +25,10 @@ public final class SlotResolver {
     }
 
     public static int[] resolve(String slot) {
-        if (slot == null || slot.isEmpty()) return null;
-        int[] preset = PRESETS.get(slot.toLowerCase(Locale.ROOT));
+        if (slot == null) return null;
+        String key = slot.trim();
+        if (key.isEmpty()) return null;
+        int[] preset = PRESETS.get(key.toLowerCase(Locale.ROOT));
         if (preset != null) return preset;
         int comma = slot.indexOf(',');
         if (comma > 0) {

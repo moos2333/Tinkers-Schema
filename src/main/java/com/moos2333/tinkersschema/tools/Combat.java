@@ -21,6 +21,7 @@ final class Combat {
 
     static boolean strike(ItemStack stack, EntityLivingBase attacker, EntityLivingBase victim,
                           float baseDamage, float knockBase, boolean independentIFrames) {
+        if (!(stack.getItem() instanceof ToolCore)) return false;
         ToolCore tool = (ToolCore) stack.getItem();
         List<ITrait> traits = TinkerUtil.getTraitsOrdered(stack);
 

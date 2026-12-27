@@ -1,5 +1,6 @@
 package com.moos2333.tinkersschema.tools;
 
+import com.moos2333.tinkersschema.traits.PotionEffects;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,9 +18,10 @@ import slimeknights.tconstruct.library.utils.ToolHelper;
 
 public final class Charge {
 
-    private static final int LUNGE = 0;
-    private static final int SLAM = 1;
-    private static final int BOOST = 2;
+    static final int LUNGE = 0;
+    static final int SLAM = 1;
+    static final int BOOST = 2;
+    static final int POTION = 3;
 
     private final int effect;
     private final int chargeTime;
@@ -27,14 +29,16 @@ public final class Charge {
     private final float power;
     private final int cooldown;
     private final float range;
+    private final PotionEffects potions;
 
-    Charge(int effect, int chargeTime, int minCharge, float power, int cooldown, float range) {
+    Charge(int effect, int chargeTime, int minCharge, float power, int cooldown, float range, PotionEffects potions) {
         this.effect = effect;
         this.chargeTime = chargeTime;
         this.minCharge = minCharge;
         this.power = power;
         this.cooldown = cooldown;
         this.range = range;
+        this.potions = potions != null ? potions : PotionEffects.EMPTY;
     }
 
     public ActionResult<ItemStack> onItemRightClick(ItemStack stack, EntityPlayer player, World world, EnumHand hand) {
@@ -54,6 +58,7 @@ public final class Charge {
     }
 
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase entity, int remaining) {
+        if (entity == null || stack == null) return;
         int charged = chargeTime - remaining;
         if (charged < minCharge) return;
         float ratio = Math.min(1f, (float) charged / (float) chargeTime);
@@ -62,14 +67,17 @@ public final class Charge {
                 slam(stack, world, entity, ratio);
                 break;
             case BOOST:
-                boost(stack, world, entity, ratio);
+                boost(stack, entity, ratio);
+                break;
+            case POTION:
+                potion(stack, entity, ratio);
                 break;
             default:
-                lunge(stack, world, entity, ratio, charged);
+                lunge(stack, entity, ratio, charged);
         }
     }
 
-    private void lunge(ItemStack stack, World world, EntityLivingBase entity, float ratio, int charged) {
+    private void lunge(ItemStack stack, EntityLivingBase entity, float ratio, int charged) {
         if (entity instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) entity;
             player.addExhaustion(0.2f * ratio);
@@ -106,7 +114,7 @@ public final class Charge {
         }
     }
 
-    private void boost(ItemStack stack, World world, EntityLivingBase entity, float ratio) {
+    private void boost(ItemStack stack, EntityLivingBase entity, float ratio) {
         if (!(entity instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) entity;
         if (!player.onGround) return;
@@ -116,6 +124,15 @@ public final class Charge {
         player.motionY = 0.2d + speed * 0.1d;
         player.motionZ = -look.z * speed;
         applyCooldown(stack, player);
+    }
+
+    private void potion(ItemStack stack, EntityLivingBase entity, float ratio) {
+        if (entity instanceof EntityPlayer) {
+            EntityPlayer player = (EntityPlayer) entity;
+            player.addExhaustion(0.2f * ratio);
+            applyCooldown(stack, player);
+        }
+        potions.apply(entity, null, ratio);
     }
 
     private void applyCooldown(ItemStack stack, EntityPlayer player) {
