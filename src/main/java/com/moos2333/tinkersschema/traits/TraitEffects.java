@@ -43,7 +43,7 @@ public final class TraitEffects {
     public void apply(EntityLivingBase attacker, EntityLivingBase victim, float dealt, boolean critical, Random random) {
         if (empty || attacker == null || victim == null) return;
         if (attacker.getEntityWorld() == null || attacker.getEntityWorld().isRemote) return;
-        if (dealt <= 0f || !victim.isEntityAlive()) return;
+        if (dealt <= 0f || (condition.requiresTargetAlive() && !victim.isEntityAlive())) return;
         if (!condition.test(attacker, victim, critical)) return;
         if (!condition.roll(random)) return;
 

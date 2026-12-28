@@ -65,6 +65,21 @@ public final class TraitConfig {
         private Boolean sprinting;
         private Boolean onGround;
         private Boolean inWater;
+        private Boolean sneaking;
+        private Boolean burning;
+        private Boolean wet;
+        private Boolean daytime;
+        private Boolean raining;
+        private Boolean undead;
+        private Boolean immuneToFire;
+        private Boolean hungry;
+        private Boolean offhandEmpty;
+        private Boolean targetOnGround;
+        private Boolean targetWet;
+        private Boolean targetUndead;
+        private Boolean targetImmuneToFire;
+        private Boolean targetAlive;
+        private JsonElement potion;
 
         public float getChance() { return Float.isFinite(chance) ? clamp(chance, 0f, 1f) : 1f; }
         public Float getHealthMin() { return ratio(healthMin); }
@@ -75,6 +90,21 @@ public final class TraitConfig {
         public Boolean getSprinting() { return sprinting; }
         public Boolean getOnGround() { return onGround; }
         public Boolean getInWater() { return inWater; }
+        public Boolean getSneaking() { return sneaking; }
+        public Boolean getBurning() { return burning; }
+        public Boolean getWet() { return wet; }
+        public Boolean getDaytime() { return daytime; }
+        public Boolean getRaining() { return raining; }
+        public Boolean getUndead() { return undead; }
+        public Boolean getImmuneToFire() { return immuneToFire; }
+        public Boolean getHungry() { return hungry; }
+        public Boolean getOffhandEmpty() { return offhandEmpty; }
+        public Boolean getTargetOnGround() { return targetOnGround; }
+        public Boolean getTargetWet() { return targetWet; }
+        public Boolean getTargetUndead() { return targetUndead; }
+        public Boolean getTargetImmuneToFire() { return targetImmuneToFire; }
+        public Boolean getTargetAlive() { return targetAlive; }
+        public JsonElement getPotion() { return potion; }
 
         private static Float ratio(Float value) {
             return value != null && Float.isFinite(value) ? Math.max(0f, Math.min(value, 1f)) : null;
@@ -98,11 +128,12 @@ public final class TraitConfig {
 
     public static final class PotionSpec {
         private int duration = 100;
-        private int amplifier;
+        @SerializedName(value = "amp", alternate = {"amplifier"})
+        private int amp;
         private String target;
 
         public int getDuration() { return Math.max(1, Math.min(duration, 32767)); }
-        public int getAmplifier() { return Math.max(0, Math.min(amplifier, 255)); }
+        public int getAmp() { return Math.max(0, Math.min(amp, 255)); }
         public String getTarget() { return target; }
     }
 

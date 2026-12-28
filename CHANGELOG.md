@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- Expanded custom trait conditions with state flags, potion checks and killing-blow support, and shortened potion levels to `amp`.
+
 ## 0.8.1
 
 - Added `abilities.charge` with `effect: "potion"`, applying configurable potion effects to the user on release; duration scales with charge time and effects are applied on the server.

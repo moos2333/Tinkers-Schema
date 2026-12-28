@@ -184,7 +184,7 @@ Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, t
   "durability": { "multiply": 0.8 },
   "afterhit":   {
     "conditions": { "critical": true, "targetHealthMax": 0.3 },
-    "potions": { "minecraft:poison": { "duration": 100, "amplifier": 0, "target": "target" } },
+    "potions": { "minecraft:poison": { "duration": 100, "amp": 1 } },
     "heal":    { "amount": 2.0, "target": "player" }
   }
 }
@@ -219,13 +219,17 @@ result = (current + flat + base × add.percent) × multiply
 | `healthMin` / `healthMax` | Attacker health ratio `0`–`1` |
 | `targetHealthMin` / `targetHealthMax` | Victim health ratio `0`–`1` |
 | `critical` | Whether the hit is critical |
-| `sprinting` / `onGround` / `inWater` | Attacker state |
+| `sprinting` / `onGround` / `inWater` / `sneaking` / `burning` / `wet` / `daytime` / `raining` / `undead` / `immuneToFire` / `hungry` / `offhandEmpty` | Attacker state; `hungry` and `offhandEmpty` require a player |
+| `targetOnGround` / `targetWet` / `targetUndead` / `targetImmuneToFire` / `targetAlive` | Victim state; `targetAlive: false` lets `afterhit` fire on kills |
+| `potion` | Potion ID, or `{ id, amp, max, on }`; `on` defaults to `target`, `amp` to `0` (any level) |
 
-`afterhit` runs only on the server, only when damage was actually dealt (`dealt > 0`) and the victim is alive. `target` is `"player"` (the attacker) or `"target"` (the victim, default):
+Any boolean condition can be negated with `false`, e.g. `"undead": false` or `"hungry": false`.
+
+`afterhit` runs only on the server and only when damage was actually dealt (`dealt > 0`). By default the victim must survive; set `conditions.targetAlive: false` to allow killing blows (or `conditions.targetHealthMax: 0` for kills only). `target` is `"player"` (the attacker) or `"target"` (the victim, default):
 
 | Field | Description |
 |---|---|
-| `potions` | Map of potion IDs to `{ duration, amplifier, target }`; duration in ticks |
+| `potions` | Map of potion IDs to `{ duration, amp, target }`; duration in ticks, `amp` defaults to `0` (`amplifier` still accepted) |
 | `heal` | Healing amount (number or `{ amount, target }`); defaults to `player` |
 | `healthPercent` / `healthDelta` | Health change by max-health fraction or flat amount, defaulting to `target`; negative values deal health loss |
 

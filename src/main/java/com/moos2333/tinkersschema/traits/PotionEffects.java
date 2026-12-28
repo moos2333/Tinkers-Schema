@@ -38,7 +38,7 @@ public final class PotionEffects {
             if (potion == null) continue;
             TraitConfig.PotionSpec spec = entry.getValue();
             boolean player = spec.getTarget() == null ? defaultPlayer : isPlayer(spec.getTarget());
-            resolved.put(potion, new Spec(spec.getDuration(), spec.getAmplifier(), player));
+            resolved.put(potion, new Spec(spec.getDuration(), spec.getAmp(), player));
         }
         return resolved.isEmpty() ? EMPTY : new PotionEffects(resolved);
     }
