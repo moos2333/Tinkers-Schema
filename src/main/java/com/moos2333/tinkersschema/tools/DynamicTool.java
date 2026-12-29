@@ -64,7 +64,8 @@ public interface DynamicTool {
         }
         List<Category> result = new ArrayList<>(categories.size());
         for (String cat : categories) {
-            Category category = CATEGORY_MAP.get(cat.toUpperCase(Locale.ROOT));
+            if (cat == null) continue;
+            Category category = CATEGORY_MAP.get(cat.trim().toUpperCase(Locale.ROOT));
             if (category != null) {
                 result.add(category);
             }

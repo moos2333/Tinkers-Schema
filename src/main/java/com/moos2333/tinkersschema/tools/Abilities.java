@@ -79,7 +79,7 @@ public final class Abilities {
         }
 
         int effect;
-        switch (cfg.getEffect().toLowerCase(java.util.Locale.ROOT)) {
+        switch (cfg.getEffect().trim().toLowerCase(java.util.Locale.ROOT)) {
             case "lunge":  effect = Charge.LUNGE; break;
             case "slam":   effect = Charge.SLAM; break;
             case "boost":  effect = Charge.BOOST; break;

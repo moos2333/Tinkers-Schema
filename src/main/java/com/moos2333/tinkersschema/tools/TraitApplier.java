@@ -34,11 +34,13 @@ public final class TraitApplier {
         if (traits == null || traits.isEmpty()) return;
         Map<String, String> colors = config.getTraitColors();
         for (String name : traits) {
-            ITrait trait = resolve(name);
+            if (name == null || name.trim().isEmpty()) continue;
+            String key = name.trim();
+            ITrait trait = resolve(key);
             if (trait != null) {
-                ToolBuilder.addTrait(root, trait, resolveColor(colors, name));
+                ToolBuilder.addTrait(root, trait, resolveColor(colors, key));
             } else if (Loader.instance().hasReachedState(LoaderState.AVAILABLE)) {
-                TinkersSchema.LOGGER.warn("Unknown trait '{}' in tool '{}'", name, config.getId());
+                TinkersSchema.LOGGER.warn("Unknown trait '{}' in tool '{}'", key, config.getId());
             }
         }
     }
@@ -55,7 +57,7 @@ public final class TraitApplier {
         String name = colors.get(traitName);
         if (name == null) return DEFAULT_COLOR;
         try {
-            TextFormatting formatting = TextFormatting.valueOf(name.toUpperCase(Locale.ROOT));
+            TextFormatting formatting = TextFormatting.valueOf(name.trim().toUpperCase(Locale.ROOT));
             int index = formatting.getColorIndex();
             return index >= 0 && index < COLOR_MAP.length ? COLOR_MAP[index] : DEFAULT_COLOR;
         } catch (IllegalArgumentException e) {

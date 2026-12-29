@@ -5,9 +5,8 @@ import com.moos2333.tinkersschema.Tags;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -36,8 +35,10 @@ public final class ToolConfigLoader {
         if (files == null) return;
         Arrays.sort(files);
         for (File file : files) {
-            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                ToolConfig config = GSON.fromJson(reader, ToolConfig.class);
+            try {
+                String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+                if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
+                ToolConfig config = GSON.fromJson(content, ToolConfig.class);
                 if (!addConfig(config)) {
                     logger.warn("Skipped tool config: {}", file.getName());
                 }
@@ -62,6 +63,11 @@ public final class ToolConfigLoader {
         if (parts == null || parts.isEmpty()) return false;
         for (ToolConfig.PartConfig part : parts) {
             if (part == null || part.getItem() == null || part.getType() == null) return false;
+        }
+        try {
+            config.getResourceLocation();
+        } catch (IllegalArgumentException e) {
+            return false;
         }
         return true;
     }

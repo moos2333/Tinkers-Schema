@@ -60,9 +60,11 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
     }
 
     private static int resolveProjectile(String name) {
-        if (name == null || name.isEmpty() || "shuriken".equalsIgnoreCase(name)) return SHURIKEN;
-        if ("arrow".equalsIgnoreCase(name)) return ARROW;
-        if ("bolt".equalsIgnoreCase(name)) return BOLT;
+        if (name == null) return SHURIKEN;
+        String key = name.trim();
+        if (key.isEmpty() || "shuriken".equalsIgnoreCase(key)) return SHURIKEN;
+        if ("arrow".equalsIgnoreCase(key)) return ARROW;
+        if ("bolt".equalsIgnoreCase(key)) return BOLT;
         TinkersSchema.LOGGER.warn("Unknown projectile '{}', falling back to shuriken", name);
         return SHURIKEN;
     }

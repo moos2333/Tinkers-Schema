@@ -49,18 +49,20 @@ public final class TraitConfig {
         private Condition conditions;
         private JsonElement add;
         private float multiply = 1f;
+        private String scaling;
 
         public Condition getConditions() { return conditions; }
         public JsonElement getAdd() { return add; }
         public float getMultiply() { return Float.isFinite(multiply) ? clamp(multiply, 0f, 100f) : 1f; }
+        public String getScaling() { return scaling; }
     }
 
     public static final class Condition {
         private float chance = 1f;
-        private Float healthMin;
-        private Float healthMax;
-        private Float targetHealthMin;
-        private Float targetHealthMax;
+        private Float healthBelow;
+        private Float healthAbove;
+        private Float targetHealthBelow;
+        private Float targetHealthAbove;
         private Boolean critical;
         private Boolean sprinting;
         private Boolean onGround;
@@ -82,10 +84,10 @@ public final class TraitConfig {
         private JsonElement potion;
 
         public float getChance() { return Float.isFinite(chance) ? clamp(chance, 0f, 1f) : 1f; }
-        public Float getHealthMin() { return ratio(healthMin); }
-        public Float getHealthMax() { return ratio(healthMax); }
-        public Float getTargetHealthMin() { return ratio(targetHealthMin); }
-        public Float getTargetHealthMax() { return ratio(targetHealthMax); }
+        public Float getHealthBelow() { return ratio(healthBelow); }
+        public Float getHealthAbove() { return ratio(healthAbove); }
+        public Float getTargetHealthBelow() { return ratio(targetHealthBelow); }
+        public Float getTargetHealthAbove() { return ratio(targetHealthAbove); }
         public Boolean getCritical() { return critical; }
         public Boolean getSprinting() { return sprinting; }
         public Boolean getOnGround() { return onGround; }
@@ -116,13 +118,14 @@ public final class TraitConfig {
         private Condition conditions;
         private Map<String, PotionSpec> potions;
         private JsonElement heal;
-        private JsonElement healthPercent;
+        @SerializedName(value = "healthPercentDelta", alternate = {"healthPercent"})
+        private JsonElement healthPercentDelta;
         private JsonElement healthDelta;
 
         public Condition getConditions() { return conditions; }
         public Map<String, PotionSpec> getPotions() { return potions; }
         public JsonElement getHeal() { return heal; }
-        public JsonElement getHealthPercent() { return healthPercent; }
+        public JsonElement getHealthPercentDelta() { return healthPercentDelta; }
         public JsonElement getHealthDelta() { return healthDelta; }
     }
 

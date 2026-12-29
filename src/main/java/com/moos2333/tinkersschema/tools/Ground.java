@@ -23,8 +23,9 @@ public final class Ground {
     }
 
     static Ground of(String mode, int radius) {
-        if (PATH.equalsIgnoreCase(mode)) return new Ground(null, Till.path(radius));
-        if (TILL.equalsIgnoreCase(mode)) return new Ground(Till.till(radius), null);
+        String key = mode != null ? mode.trim() : "";
+        if (PATH.equalsIgnoreCase(key)) return new Ground(null, Till.path(radius));
+        if (TILL.equalsIgnoreCase(key)) return new Ground(Till.till(radius), null);
         return new Ground(Till.till(radius), Till.path(radius));
     }
 

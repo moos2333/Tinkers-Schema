@@ -61,7 +61,7 @@ public final class DynamicTrait extends AbstractTrait {
             if (entry.getKey() == null || entry.getValue() == null) continue;
             Enchantment enchantment;
             try {
-                enchantment = ForgeRegistries.ENCHANTMENTS.getValue(new ResourceLocation(entry.getKey()));
+                enchantment = ForgeRegistries.ENCHANTMENTS.getValue(new ResourceLocation(entry.getKey().trim()));
             } catch (IllegalArgumentException e) {
                 continue;
             }
@@ -103,7 +103,7 @@ public final class DynamicTrait extends AbstractTrait {
                         float damage, float newDamage, boolean critical) {
         Hook hook = this.damage;
         if (!ready(hook, attacker, victim, critical) || !hook.condition.roll(random(attacker))) return newDamage;
-        return hook.formula.apply(newDamage, damage);
+        return hook.formula.apply(newDamage, damage, attacker, victim);
     }
 
     @Override
@@ -111,7 +111,7 @@ public final class DynamicTrait extends AbstractTrait {
                            float damage, float knock, float currentKnock, boolean critical) {
         Hook hook = this.knockback;
         if (!ready(hook, attacker, victim, critical) || !hook.condition.roll(random(attacker))) return currentKnock;
-        return hook.formula.apply(currentKnock, knock);
+        return hook.formula.apply(currentKnock, knock, attacker, victim);
     }
 
     @Override

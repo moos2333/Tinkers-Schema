@@ -61,7 +61,8 @@ public final class MaterialResolver {
         if (names == null || names.isEmpty()) return Collections.emptySet();
         Set<Material> result = new HashSet<>(names.size());
         for (String name : names) {
-            Material material = BY_NAME.get(name.toUpperCase(Locale.ROOT));
+            if (name == null) continue;
+            Material material = BY_NAME.get(name.trim().toUpperCase(Locale.ROOT));
             if (material != null) {
                 result.add(material);
             } else {

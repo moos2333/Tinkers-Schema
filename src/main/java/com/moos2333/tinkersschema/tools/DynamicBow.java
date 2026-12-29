@@ -47,7 +47,9 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
 
     private final ToolConfig config;
     private final ToolConfig.StatsConfig stats;
-    private final List<Item> ammoItems;
+    private final List<String> ammoIds;
+    private volatile List<Item> ammoItems;
+    private volatile boolean ammoResolved;
     private final Float drawMoveSpeed;
     private final float baseProjectileSpeed;
     private final int crosshairKind;
@@ -58,7 +60,7 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
         super(PartTypeResolver.resolveAll(config.getParts()));
         this.config = config;
         this.stats = config.getStats();
-        this.ammoItems = resolveAmmo(config.getAmmo());
+        this.ammoIds = config.getAmmo();
         this.drawMoveSpeed = stats.getDrawMoveSpeed();
         this.baseProjectileSpeed = 3.0f * stats.getProjectileSpeedMultiplier();
         this.crosshairKind = resolveCrosshair(config.getCrosshair());
@@ -143,7 +145,16 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
 
     @Override
     protected List<Item> getAmmoItems() {
-        return ammoItems != null ? ammoItems : DynamicToolRegister.getDefaultAmmo();
+        if (!ammoResolved) {
+            synchronized (this) {
+                if (!ammoResolved) {
+                    ammoItems = resolveAmmo(ammoIds);
+                    ammoResolved = true;
+                }
+            }
+        }
+        List<Item> resolved = ammoItems;
+        return resolved != null ? resolved : DynamicToolRegister.getDefaultAmmo();
     }
 
     @Override

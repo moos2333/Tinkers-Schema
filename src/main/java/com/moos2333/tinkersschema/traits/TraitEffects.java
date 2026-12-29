@@ -16,7 +16,7 @@ public final class TraitEffects {
     private final TraitCondition condition;
     private final PotionEffects potions;
     private final Amount heal;
-    private final Amount healthPercent;
+    private final Amount healthPercentDelta;
     private final Amount healthDelta;
     private final boolean empty;
 
@@ -25,7 +25,7 @@ public final class TraitEffects {
             this.condition = new TraitCondition(null);
             this.potions = PotionEffects.EMPTY;
             this.heal = null;
-            this.healthPercent = null;
+            this.healthPercentDelta = null;
             this.healthDelta = null;
             this.empty = true;
             return;
@@ -33,9 +33,9 @@ public final class TraitEffects {
         this.condition = new TraitCondition(source.getConditions());
         this.potions = PotionEffects.from(source.getPotions(), false);
         this.heal = Amount.of(source.getHeal(), false, true);
-        this.healthPercent = Amount.of(source.getHealthPercent(), true, false);
+        this.healthPercentDelta = Amount.of(source.getHealthPercentDelta(), true, false);
         this.healthDelta = Amount.of(source.getHealthDelta(), true, false);
-        this.empty = potions.isEmpty() && heal == null && healthPercent == null && healthDelta == null;
+        this.empty = potions.isEmpty() && heal == null && healthPercentDelta == null && healthDelta == null;
     }
 
     public boolean isEmpty() { return empty; }
@@ -48,23 +48,26 @@ public final class TraitEffects {
         if (!condition.roll(random)) return;
 
         potions.apply(attacker, victim, 1f);
-        applyAmount(heal, attacker, victim, false);
-        applyAmount(healthPercent, attacker, victim, true);
-        applyAmount(healthDelta, attacker, victim, true);
+        applyAmount(heal, attacker, victim, false, false);
+        applyAmount(healthPercentDelta, attacker, victim, true, true);
+        applyAmount(healthDelta, attacker, victim, true, false);
     }
 
-    private static void applyAmount(Amount amount, EntityLivingBase attacker, EntityLivingBase victim, boolean signed) {
+    private static void applyAmount(Amount amount, EntityLivingBase attacker, EntityLivingBase victim,
+                                    boolean signed, boolean ofMax) {
         if (amount == null) return;
         EntityLivingBase target = amount.player ? attacker : victim;
         if (target == null || !target.isEntityAlive()) return;
         float max = target.getMaxHealth();
         if (!(max > 0f)) return;
-        float value = amount.value;
+        float value = ofMax ? amount.value * max : amount.value;
         if (!signed) {
             if (value > 0f) target.heal(value);
             return;
         }
-        float next = Math.max(0f, Math.min(max, target.getHealth() + value));
+        float next = target.getHealth() + value;
+        if (next > max) next = max;
+        else if (next <= 0f) next = Math.min(max, 1f);
         target.setHealth(next);
     }
 

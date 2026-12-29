@@ -47,7 +47,7 @@ public class ToolConfig {
 
     public String getId() { return id; }
     public String getTooltype() { return tooltype; }
-    public String getStation() { return station != null ? station : "table"; }
+    public String getStation() { return station != null ? station.trim() : "table"; }
     public List<String> getCategories() { return categories; }
     public List<String> getGuiSlots() { return guiSlots; }
     public Integer getModifiers() { return modifiers; }
@@ -219,7 +219,8 @@ public class ToolConfig {
         public float getBaseInaccuracy() { return finite(baseInaccuracy, 0f, 10f, 0f); }
         public float getProjectileSpeedMultiplier() { return finite(projectileSpeedMultiplier, 0f, 100f, 1f); }
         public Float getDrawMoveSpeed() {
-            return drawMoveSpeed != null && Float.isFinite(drawMoveSpeed) ? drawMoveSpeed : null;
+            return drawMoveSpeed != null && Float.isFinite(drawMoveSpeed)
+                    ? Math.max(0f, Math.min(drawMoveSpeed, 1f)) : null;
         }
     }
 

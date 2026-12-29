@@ -59,7 +59,7 @@ public final class PotionEffects {
     }
 
     public static boolean isPlayer(String name) {
-        return "player".equalsIgnoreCase(name);
+        return name != null && "player".equalsIgnoreCase(name.trim());
     }
 
     private static final class Spec {

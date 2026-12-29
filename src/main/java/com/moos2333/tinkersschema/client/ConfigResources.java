@@ -24,11 +24,11 @@ public final class ConfigResources implements ISelectiveResourceReloadListener {
     private static final String PREFIX = "assets/" + Tags.MOD_ID + "/";
 
     private final IResourcePack pack;
-    private final boolean lang;
+    private final File dir;
 
-    private ConfigResources(File dir, boolean lang) {
+    private ConfigResources(File dir) {
         this.pack = new SchemaPack(dir);
-        this.lang = lang;
+        this.dir = dir;
     }
 
     public static void mount(File configDir) {
@@ -36,7 +36,7 @@ public final class ConfigResources implements ISelectiveResourceReloadListener {
         if (!dir.isDirectory()) return;
         IResourceManager manager = Minecraft.getMinecraft().getResourceManager();
         if (!(manager instanceof SimpleReloadableResourceManager)) return;
-        ((SimpleReloadableResourceManager) manager).registerReloadListener(new ConfigResources(dir, hasLang(dir)));
+        ((SimpleReloadableResourceManager) manager).registerReloadListener(new ConfigResources(dir));
     }
 
     private static boolean hasLang(File root) {
@@ -53,7 +53,7 @@ public final class ConfigResources implements ISelectiveResourceReloadListener {
     public void onResourceManagerReload(IResourceManager manager, Predicate<IResourceType> types) {
         boolean loaded = !manager.getResourceDomains().isEmpty();
         ((SimpleReloadableResourceManager) manager).reloadResourcePack(pack);
-        if (loaded && lang && types.test(VanillaResourceType.LANGUAGES)) {
+        if (loaded && types.test(VanillaResourceType.LANGUAGES) && hasLang(dir)) {
             Minecraft.getMinecraft().getLanguageManager().onResourceManagerReload(manager);
         }
     }

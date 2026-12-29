@@ -2,8 +2,12 @@
 
 ## 0.8.2
 
-- Expanded custom trait conditions with state flags, potion checks and killing-blow support, and shortened potion levels to `amp`.
+- Expanded custom trait conditions with state flags, potion checks and killing-blow support, and shortened potion levels to `amp`. Health conditions are named `healthBelow` / `healthAbove` and `targetHealthBelow` / `targetHealthAbove`.
+- `afterhit.healthPercentDelta` (formerly `healthPercent`) now scales by the target's max health as documented; `healthPercent` remains accepted as an alias.
+- Added optional `scaling` to trait `damage` and `knockback` blocks: `targetHealth`, `targetMissingHealth`, `ownHealth` or `ownMissingHealth` scales only the `add.percent` term by the current health ratio, so bonuses grow or shrink with the attacker's or victim's health.
+- `afterhit` health loss no longer kills: `healthDelta` and `healthPercentDelta` floor at 1 health, so finishes go through a normal `damage` hit with drops, kill credit and death events intact.
 - Config resources can now live directly in `config/tinkersschema/resources/` under the `tinkersschema` namespace; the previous `assets/<namespace>/` layout still works.
+- Hardened config loading: tool files with a UTF-8 BOM or values with stray whitespace load correctly, invalid tool IDs are skipped with a warning, and bow ammo lists resolve after all items are registered so load order no longer matters.
 
 ## 0.8.1
 

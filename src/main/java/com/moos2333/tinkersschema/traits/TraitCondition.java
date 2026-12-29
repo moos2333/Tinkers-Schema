@@ -23,10 +23,10 @@ public final class TraitCondition {
     private static final byte FALSE = 2;
 
     private final float chance;
-    private final float healthMin;
-    private final float healthMax;
-    private final float targetHealthMin;
-    private final float targetHealthMax;
+    private final float healthBelow;
+    private final float healthAbove;
+    private final float targetHealthBelow;
+    private final float targetHealthAbove;
     private final byte critical;
     private final byte sprinting;
     private final byte onGround;
@@ -48,14 +48,18 @@ public final class TraitCondition {
     private final PotionCheck potion;
     private final boolean any;
     private final boolean requiresTargetAlive;
+    private final boolean needHealth;
+    private final boolean needTargetHealth;
+    private final boolean needAttacker;
+    private final boolean needVictim;
 
     public TraitCondition(TraitConfig.Condition source) {
         if (source == null) {
             this.chance = 1f;
-            this.healthMin = Float.NaN;
-            this.healthMax = Float.NaN;
-            this.targetHealthMin = Float.NaN;
-            this.targetHealthMax = Float.NaN;
+            this.healthBelow = Float.NaN;
+            this.healthAbove = Float.NaN;
+            this.targetHealthBelow = Float.NaN;
+            this.targetHealthAbove = Float.NaN;
             this.critical = UNSET;
             this.sprinting = UNSET;
             this.onGround = UNSET;
@@ -77,13 +81,17 @@ public final class TraitCondition {
             this.potion = null;
             this.any = false;
             this.requiresTargetAlive = true;
+            this.needHealth = false;
+            this.needTargetHealth = false;
+            this.needAttacker = false;
+            this.needVictim = false;
             return;
         }
         this.chance = source.getChance();
-        this.healthMin = value(source.getHealthMin());
-        this.healthMax = value(source.getHealthMax());
-        this.targetHealthMin = value(source.getTargetHealthMin());
-        this.targetHealthMax = value(source.getTargetHealthMax());
+        this.healthBelow = value(source.getHealthBelow());
+        this.healthAbove = value(source.getHealthAbove());
+        this.targetHealthBelow = value(source.getTargetHealthBelow());
+        this.targetHealthAbove = value(source.getTargetHealthAbove());
         this.critical = state(source.getCritical());
         this.sprinting = state(source.getSprinting());
         this.onGround = state(source.getOnGround());
@@ -103,8 +111,8 @@ public final class TraitCondition {
         this.targetImmuneToFire = state(source.getTargetImmuneToFire());
         this.targetAlive = state(source.getTargetAlive());
         this.potion = PotionCheck.of(source.getPotion());
-        this.any = !Float.isNaN(healthMin) || !Float.isNaN(healthMax)
-                || !Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax)
+        this.any = !Float.isNaN(healthBelow) || !Float.isNaN(healthAbove)
+                || !Float.isNaN(targetHealthBelow) || !Float.isNaN(targetHealthAbove)
                 || critical != UNSET || sprinting != UNSET || onGround != UNSET || inWater != UNSET
                 || sneaking != UNSET || burning != UNSET || wet != UNSET || daytime != UNSET
                 || raining != UNSET || undead != UNSET || immuneToFire != UNSET || hungry != UNSET
@@ -112,6 +120,15 @@ public final class TraitCondition {
                 || targetUndead != UNSET || targetImmuneToFire != UNSET || targetAlive != UNSET
                 || potion != null;
         this.requiresTargetAlive = this.targetAlive != FALSE;
+        this.needHealth = !Float.isNaN(healthBelow) || !Float.isNaN(healthAbove);
+        this.needTargetHealth = !Float.isNaN(targetHealthBelow) || !Float.isNaN(targetHealthAbove);
+        this.needAttacker = needHealth || sprinting != UNSET || onGround != UNSET || inWater != UNSET
+                || sneaking != UNSET || burning != UNSET || wet != UNSET || daytime != UNSET
+                || raining != UNSET || undead != UNSET || immuneToFire != UNSET || hungry != UNSET
+                || offhandEmpty != UNSET || (potion != null && potion.player);
+        this.needVictim = needTargetHealth || targetOnGround != UNSET || targetWet != UNSET
+                || targetUndead != UNSET || targetImmuneToFire != UNSET || targetAlive != UNSET
+                || (potion != null && !potion.player);
     }
 
     public boolean isEmpty() { return !any && chance >= 1f; }
@@ -120,20 +137,11 @@ public final class TraitCondition {
 
     public boolean test(EntityLivingBase attacker, EntityLivingBase victim, boolean criticalHit) {
         if (!any) return true;
-        boolean needHealth = !Float.isNaN(healthMin) || !Float.isNaN(healthMax);
-        boolean needTargetHealth = !Float.isNaN(targetHealthMin) || !Float.isNaN(targetHealthMax);
-        boolean needAttacker = needHealth || sprinting != UNSET || onGround != UNSET || inWater != UNSET
-                || sneaking != UNSET || burning != UNSET || wet != UNSET || daytime != UNSET
-                || raining != UNSET || undead != UNSET || immuneToFire != UNSET || hungry != UNSET
-                || offhandEmpty != UNSET || (potion != null && potion.player);
-        boolean needVictim = needTargetHealth || targetOnGround != UNSET || targetWet != UNSET
-                || targetUndead != UNSET || targetImmuneToFire != UNSET || targetAlive != UNSET
-                || (potion != null && !potion.player);
         if (needAttacker && attacker == null) return false;
         if (needVictim && victim == null) return false;
 
         if (attacker != null) {
-            if (needHealth && !inRange(ratio(attacker), healthMin, healthMax)) return false;
+            if (needHealth && !inBand(ratio(attacker), healthAbove, healthBelow)) return false;
             if (!matches(sprinting, attacker.isSprinting())) return false;
             if (!matches(onGround, attacker.onGround)) return false;
             if (!matches(inWater, attacker.isInWater())) return false;
@@ -152,7 +160,7 @@ public final class TraitCondition {
             if (offhandEmpty != UNSET && !matches(offhandEmpty, isOffhandEmpty(attacker))) return false;
         }
         if (victim != null) {
-            if (needTargetHealth && !inRange(ratio(victim), targetHealthMin, targetHealthMax)) return false;
+            if (needTargetHealth && !inBand(ratio(victim), targetHealthAbove, targetHealthBelow)) return false;
             if (!matches(targetOnGround, victim.onGround)) return false;
             if (!matches(targetWet, victim.isWet())) return false;
             if (!matches(targetUndead, victim.isEntityUndead())) return false;
@@ -209,9 +217,9 @@ public final class TraitCondition {
         return state == UNSET || (state == TRUE) == value;
     }
 
-    private static boolean inRange(float value, float min, float max) {
-        if (!Float.isNaN(min) && value < min) return false;
-        return Float.isNaN(max) || value <= max;
+    private static boolean inBand(float value, float above, float below) {
+        if (!Float.isNaN(above) && value <= above) return false;
+        return Float.isNaN(below) || value < below;
     }
 
     private static final class PotionCheck {
@@ -240,7 +248,7 @@ public final class TraitCondition {
                 JsonElement idElement = obj.get("id");
                 if (idElement != null && idElement.isJsonPrimitive()) id = idElement.getAsString();
                 JsonElement on = obj.get("on");
-                if (on != null && on.isJsonPrimitive()) player = "player".equalsIgnoreCase(on.getAsString());
+                if (on != null && on.isJsonPrimitive()) player = PotionEffects.isPlayer(on.getAsString());
                 min = integer(obj.get("amp"), 0);
                 max = obj.has("max") ? integer(obj.get("max"), min) : Integer.MAX_VALUE;
                 if (max < min) max = min;

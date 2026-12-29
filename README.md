@@ -37,14 +37,14 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 │       ├── traits/
 │       │   └── <trait_name>.json
 │       └── resources/
-│           └── assets/
-│               └── tinkersschema/
-│                   ├── lang/
-│                   ├── models/item/tools/
-│                   └── textures/items/tools/
+│           ├── lang/
+│           ├── models/item/tools/
+│           └── textures/items/tools/
 └── resources/
     └── tinkersschema/            (Resource Loader, optional)
 ```
+
+The `resources/` folder is mounted under the `tinkersschema` namespace; the older `resources/assets/<namespace>/` layout still works for any namespace.
 
 ## JSON Format
 
@@ -156,7 +156,7 @@ Abilities are opt-in. Adding a block enables it, and a tool without any ability 
 | `power` | `1.0` | Effect strength, capped at `10.0` |
 | `range` | `3.2` | Reach of the `slam` raytrace, capped at `16.0` |
 | `cooldown` | `20` | Item cooldown ticks after release, capped at `600` |
-| `potions` | — | For `potion`: potion IDs mapped to `{ duration, amplifier, target }`, as in custom traits; duration is the full-charge value and scales with charge time, `target` defaults to `player` |
+| `potions` | — | For `potion`: potion IDs mapped to `{ duration, amp, target }`, as in custom traits; duration is the full-charge value and scales with charge time, `target` defaults to `player` |
 
 `abilities.offhand` attacks with the tool held in the off-hand when right-clicking, at a three-block reach. Its damage comes from the off-hand tool alone and runs through the full trait chain, independent of the main-hand weapon. The target's hurt resistance and last damage are saved and restored around the hit, so off-hand attacks neither grant nor consume the target's invulnerability ticks. Cooldown is derived from attack speed (`max(5, ceil(20 / speed × cooldownMultiplier))`). It is available on `sword` and `harvest` tools only, and works alongside `charge`: main-hand right-click charges, off-hand right-click attacks.
 
@@ -178,12 +178,12 @@ Define standalone, non-leveled traits in `config/tinkersschema/traits/*.json`, t
   "id": "bloodlust",
   "stats":      { "attackBonus": 1.0, "durabilityBonus": 100, "modifierSlots": 1 },
   "enchants":   { "minecraft:sharpness": 1 },
-  "damage":     { "conditions": { "healthMin": 0.75, "chance": 0.5 }, "add": { "percent": 0.4 } },
+  "damage":     { "conditions": { "healthAbove": 0.75, "chance": 0.5 }, "add": { "percent": 0.4 } },
   "knockback":  { "add": { "percent": 0.5 } },
   "mining":     { "conditions": { "onGround": true }, "add": 2.0, "multiply": 1.2 },
   "durability": { "multiply": 0.8 },
   "afterhit":   {
-    "conditions": { "critical": true, "targetHealthMax": 0.3 },
+    "conditions": { "critical": true, "targetHealthBelow": 0.3 },
     "potions": { "minecraft:poison": { "duration": 100, "amp": 1 } },
     "heal":    { "amount": 2.0, "target": "player" }
   }
@@ -213,25 +213,27 @@ result = (current + flat + base × add.percent) × multiply
 
 `add` is either a number (`flat`) or `{ "flat": ..., "percent": ... }`. `base` is the tool's panel value: `damage` for `damage`/`durability`, `knock` for `knockback`, `originalSpeed` for `mining`. So `"add": { "percent": 0.4 }` adds 40% of the panel value without discarding other traits' contributions, while `"multiply": 1.4` multiplies the current value including other traits' contributions. (`base` is still accepted as an alias for `percent`.)
 
+`damage` and `knockback` accept an optional `scaling` that multiplies only the `add.percent` term by a health ratio: `targetHealth`, `targetMissingHealth`, `ownHealth` or `ownMissingHealth` (`1` minus the ratio, `own` is the attacker, `target` the victim). Values are case-insensitive and ignore spaces, so `"target missing health"` works too. The ratio is clamped to `0`–`1` and becomes `0` when the entity is missing or has no max health, so `"scaling": "targetMissingHealth", "add": { "percent": 0.6 }` adds nothing at full health and up to 60% panel damage as the victim's health drops. `mining` and `durability` ignore `scaling`, and a missing `add.percent` disables scaling entirely.
+
 | Condition | Description |
 |---|---|
 | `chance` | Trigger probability `0`–`1` (default `1.0`) |
-| `healthMin` / `healthMax` | Attacker health ratio `0`–`1` |
-| `targetHealthMin` / `targetHealthMax` | Victim health ratio `0`–`1` |
+| `healthBelow` / `healthAbove` | Attacker's current health is strictly below / above this fraction of max health (`0`–`1`, e.g. `0.6` = 60%); listing both requires the ratio to fall between them |
+| `targetHealthBelow` / `targetHealthAbove` | Same check on the victim's current health |
 | `critical` | Whether the hit is critical |
 | `sprinting` / `onGround` / `inWater` / `sneaking` / `burning` / `wet` / `daytime` / `raining` / `undead` / `immuneToFire` / `hungry` / `offhandEmpty` | Attacker state; `hungry` and `offhandEmpty` require a player |
-| `targetOnGround` / `targetWet` / `targetUndead` / `targetImmuneToFire` / `targetAlive` | Victim state; `targetAlive: false` lets `afterhit` fire on kills |
+| `targetOnGround` / `targetWet` / `targetUndead` / `targetImmuneToFire` / `targetAlive` | Victim state; `targetAlive: false` limits `afterhit` to killing blows |
 | `potion` | Potion ID, or `{ id, amp, max, on }`; `on` defaults to `target`, `amp` to `0` (any level) |
 
 Any boolean condition can be negated with `false`, e.g. `"undead": false` or `"hungry": false`.
 
-`afterhit` runs only on the server and only when damage was actually dealt (`dealt > 0`). By default the victim must survive; set `conditions.targetAlive: false` to allow killing blows (or `conditions.targetHealthMax: 0` for kills only). `target` is `"player"` (the attacker) or `"target"` (the victim, default):
+`afterhit` runs only on the server and only when damage was actually dealt (`dealt > 0`). By default the victim must survive; set `conditions.targetAlive: false` to fire only on killing blows. `target` is `"player"` (the attacker) or `"target"` (the victim, default):
 
 | Field | Description |
 |---|---|
 | `potions` | Map of potion IDs to `{ duration, amp, target }`; duration in ticks, `amp` defaults to `0` (`amplifier` still accepted) |
 | `heal` | Healing amount (number or `{ amount, target }`); defaults to `player` |
-| `healthPercent` / `healthDelta` | Health change by max-health fraction or flat amount, defaulting to `target`; negative values deal health loss |
+| `healthDelta` / `healthPercentDelta` | Flat health change, or a fraction of max health (`0.2` = 20%), defaulting to `target`; negative values deal health loss (`healthPercent` still accepted for `healthPercentDelta`). Health loss never kills: a value that would drop health to `0` leaves `1` health instead, so finishes should use a `damage` block |
 
 Names and descriptions use the standard Tinkers' Construct localization keys in `lang/en_us.lang` and `lang/zh_cn.lang`:
 
@@ -257,7 +259,7 @@ Textures are grayscale; Tinkers' Construct applies material colors at render tim
 
 ### Modifier Overlays
 
-Tinkers' Construct indexes its own modifier textures by tool name, and those tables only list the built-in tools, so a custom tool name never matches them. A `.mod.json` beside the tool model supplies the mapping for that tool — for `tinkersschema:pickaxe_axe` that is `assets/tinkersschema/models/item/tools/pickaxe_axe.mod.json`:
+Tinkers' Construct indexes its own modifier textures by tool name, and those tables only list the built-in tools, so a custom tool name never matches them. A `.mod.json` beside the tool model supplies the mapping for that tool — for `tinkersschema:pickaxe_axe` that is `resources/models/item/tools/pickaxe_axe.mod.json` (or `assets/tinkersschema/models/item/tools/pickaxe_axe.mod.json` in a pack):
 
 ```json
 {
