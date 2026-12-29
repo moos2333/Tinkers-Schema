@@ -3,6 +3,7 @@
 ## 0.8.2
 
 - Expanded custom trait conditions with state flags, potion checks and killing-blow support, and shortened potion levels to `amp`.
+- Config resources can now live directly in `config/tinkersschema/resources/` under the `tinkersschema` namespace; the previous `assets/<namespace>/` layout still works.
 
 ## 0.8.1
 

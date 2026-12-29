@@ -242,7 +242,7 @@ modifier.bloodlust.desc=Empowered above 75% health.
 
 ## Assets
 
-Paths below are relative to a namespace root. The client mounts `config/tinkersschema/resources/` as a resource pack, so the namespace lives at `config/tinkersschema/resources/assets/<namespace>/`. A normal resource pack and Resource Loader's `resources/<namespace>/` layout keep working unchanged. The namespace is the one in the tool's `id`, so `tinkersschema:pickaxe_axe` reads from `assets/tinkersschema/`.
+Paths below are relative to a namespace root. The client mounts `config/tinkersschema/resources/` directly under the `tinkersschema` namespace, so files go in `config/tinkersschema/resources/models/...`, `config/tinkersschema/resources/lang/...`, and so on. The older `config/tinkersschema/resources/assets/<namespace>/` layout still works (and is needed for custom namespaces), as do normal resource packs and Resource Loader's `resources/<namespace>/` layout. A tool whose `id` specifies another namespace, such as `mymod:pickaxe_axe`, reads from `assets/mymod/` or a resource pack.
 
 The folder is mounted when the game starts, and it is optional: without it the mod asks for nothing and the assets come from packs as before. Add it before launching, or restart after you create it.
 
