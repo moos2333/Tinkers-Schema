@@ -46,7 +46,7 @@ public class DynamicSword extends SwordCore implements DynamicTool {
     @Override
     public String getItemStackDisplayName(ItemStack stack) {
         LocalizedText name = getConfig().getLocalizedName();
-        return name != null ? name.get() : super.getItemStackDisplayName(stack);
+        return name != null ? DynamicTool.displayName(name.get(), stack, repairParts) : super.getItemStackDisplayName(stack);
     }
 
     @Override

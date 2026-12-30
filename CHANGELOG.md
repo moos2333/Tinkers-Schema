@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.4
+
+- Fixed inline tool `name` dropping the usual material prefix from item names (e.g. `Paper War Club`); material naming now matches standard Tinkers' Construct tools again.
+
 ## 0.8.3
 
 - Added `afterhit.fire` to custom traits: sets the victim on fire for a configurable number of seconds (`0`–`3600`) on a server-side hit, respecting fire immunity and fire protection enchantments.

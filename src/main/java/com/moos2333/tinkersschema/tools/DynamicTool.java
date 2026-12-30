@@ -1,16 +1,23 @@
 package com.moos2333.tinkersschema.tools;
 
 import com.moos2333.tinkersschema.config.ToolConfig;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagList;
+import slimeknights.tconstruct.library.materials.Material;
 import slimeknights.tconstruct.library.tinkering.Category;
 import slimeknights.tconstruct.library.tools.ToolNBT;
+import slimeknights.tconstruct.library.utils.TagUtil;
+import slimeknights.tconstruct.library.utils.TinkerUtil;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public interface DynamicTool {
 
@@ -29,6 +36,21 @@ public interface DynamicTool {
     }
 
     ToolConfig getConfig();
+
+    static String displayName(String name, ItemStack stack, int[] repairParts) {
+        if (stack == null || repairParts == null || repairParts.length == 0) return name;
+        NBTTagList tag = TagUtil.getBaseMaterialsTagList(stack);
+        List<Material> materials = tag != null ? TinkerUtil.getMaterialsFromTagList(tag) : null;
+        if (materials == null || materials.isEmpty()) return name;
+        Set<Material> used = new LinkedHashSet<>();
+        for (int index : repairParts) {
+            if (index >= 0 && index < materials.size()) {
+                Material material = materials.get(index);
+                if (material != null) used.add(material);
+            }
+        }
+        return Material.getCombinedItemName(name, used);
+    }
 
     static int[] sanitizeRepairParts(ToolConfig config, int[] fallback) {
         int[] configured = config.getRepairParts();

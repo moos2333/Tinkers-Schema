@@ -90,7 +90,7 @@ The `resources/` folder is mounted under the `tinkersschema` namespace; the olde
 | Field | Required | Description |
 |---|---|---|
 | `id` | Yes | Registry name (`namespace:path`) |
-| `name` | No | Inline display name; plain string, language map, or `@<lang key>` (defaults to `item.<namespace>.<id>.name`) |
+| `name` | No | Inline display name; plain string, language map, or `@<lang key>` (defaults to `item.<namespace>.<id>.name`; material prefix is still added) |
 | `tooltype` | Yes | `sword`, `harvest`, `bow`, `thrown`, or `ammo` |
 | `parts` | Yes | Ordered list of tool parts |
 | `station` | No | `table` (default) or `forge` |
