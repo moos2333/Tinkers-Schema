@@ -1,5 +1,6 @@
 package com.moos2333.tinkersschema.config;
 
+import com.google.gson.JsonElement;
 import com.moos2333.tinkersschema.Tags;
 import net.minecraft.util.ResourceLocation;
 
@@ -15,6 +16,7 @@ public class ToolConfig {
     private static final float MAX_VALUE = 1000f;
 
     private String id;
+    private JsonElement name;
     private String tooltype;
     private String station = "table";
     private List<String> categories;
@@ -44,8 +46,18 @@ public class ToolConfig {
     private AbilitiesConfig abilities;
 
     private transient ResourceLocation cachedLocation;
+    private transient volatile LocalizedText localizedName;
 
     public String getId() { return id; }
+    public LocalizedText getLocalizedName() {
+        if (name == null) return null;
+        LocalizedText text = localizedName;
+        if (text == null) {
+            text = LocalizedText.of(name);
+            localizedName = text;
+        }
+        return text;
+    }
     public String getTooltype() { return tooltype; }
     public String getStation() { return station != null ? station.trim() : "table"; }
     public List<String> getCategories() { return categories; }

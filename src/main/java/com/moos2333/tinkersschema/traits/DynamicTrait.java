@@ -1,5 +1,7 @@
 package com.moos2333.tinkersschema.traits;
 
+import com.google.gson.JsonElement;
+import com.moos2333.tinkersschema.config.LocalizedText;
 import com.moos2333.tinkersschema.config.TraitConfig;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.EntityLivingBase;
@@ -30,6 +32,8 @@ public final class DynamicTrait extends AbstractTrait {
     private final float attackSpeedMultiplier;
     private final int durabilityBonus;
     private final int modifierSlots;
+    private final LocalizedText name;
+    private final LocalizedText desc;
     private final Map<Enchantment, Integer> enchantments;
     private final Hook damage;
     private final Hook knockback;
@@ -45,6 +49,8 @@ public final class DynamicTrait extends AbstractTrait {
         this.attackSpeedMultiplier = stats != null ? stats.getAttackSpeedMultiplier() : 1f;
         this.durabilityBonus = stats != null ? stats.getDurabilityBonus() : 0;
         this.modifierSlots = stats != null ? stats.getModifierSlots() : 0;
+        this.name = LocalizedText.of(config.getName());
+        this.desc = LocalizedText.of(config.getDesc());
         this.enchantments = resolveEnchantments(config.getEnchants());
         this.damage = Hook.of(config.getDamage());
         this.knockback = Hook.of(config.getKnockback());
@@ -52,6 +58,16 @@ public final class DynamicTrait extends AbstractTrait {
         this.durability = Hook.of(config.getDurability());
         TraitConfig.AfterHit afterHit = config.getAfterHit();
         this.afterHit = afterHit == null ? TraitEffects.EMPTY : new TraitEffects(afterHit);
+    }
+
+    @Override
+    public String getLocalizedName() {
+        return name != null ? name.get() : super.getLocalizedName();
+    }
+
+    @Override
+    public String getLocalizedDesc() {
+        return desc != null ? desc.get() : super.getLocalizedDesc();
     }
 
     private static Map<Enchantment, Integer> resolveEnchantments(Map<String, Integer> source) {

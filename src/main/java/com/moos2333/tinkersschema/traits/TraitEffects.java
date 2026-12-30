@@ -15,6 +15,7 @@ public final class TraitEffects {
 
     private final TraitCondition condition;
     private final PotionEffects potions;
+    private final int fire;
     private final Amount heal;
     private final Amount healthPercentDelta;
     private final Amount healthDelta;
@@ -24,6 +25,7 @@ public final class TraitEffects {
         if (source == null) {
             this.condition = new TraitCondition(null);
             this.potions = PotionEffects.EMPTY;
+            this.fire = 0;
             this.heal = null;
             this.healthPercentDelta = null;
             this.healthDelta = null;
@@ -32,10 +34,11 @@ public final class TraitEffects {
         }
         this.condition = new TraitCondition(source.getConditions());
         this.potions = PotionEffects.from(source.getPotions(), false);
+        this.fire = source.getFire();
         this.heal = Amount.of(source.getHeal(), false, true);
         this.healthPercentDelta = Amount.of(source.getHealthPercentDelta(), true, false);
         this.healthDelta = Amount.of(source.getHealthDelta(), true, false);
-        this.empty = potions.isEmpty() && heal == null && healthPercentDelta == null && healthDelta == null;
+        this.empty = potions.isEmpty() && fire == 0 && heal == null && healthPercentDelta == null && healthDelta == null;
     }
 
     public boolean isEmpty() { return empty; }
@@ -48,6 +51,7 @@ public final class TraitEffects {
         if (!condition.roll(random)) return;
 
         potions.apply(attacker, victim, 1f);
+        if (fire > 0 && victim.isEntityAlive() && !victim.isImmuneToFire()) victim.setFire(fire);
         applyAmount(heal, attacker, victim, false, false);
         applyAmount(healthPercentDelta, attacker, victim, true, true);
         applyAmount(healthDelta, attacker, victim, true, false);

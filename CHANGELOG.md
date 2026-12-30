@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3
+
+- Added `afterhit.fire` to custom traits: sets the victim on fire for a configurable number of seconds (`0`–`3600`) on a server-side hit, respecting fire immunity and fire protection enchantments.
+- Custom traits can now carry their own `name` and `desc`, either as a plain string or a map of language codes, with `en_us` fallback and immediate response to language switches; omitted fields keep using the standard `modifier.<id>.name` / `.desc` lang keys.
+- Tool JSONs accept an optional `name` in the same format, overriding the item tooltip, tool station and guide book title; omitted names keep using `item.<namespace>.<id>.name`. Both tools and traits support `@<lang key>` references.
+
 ## 0.8.2
 
 - Expanded custom trait conditions with state flags, potion checks and killing-blow support, and shortened potion levels to `amp`. Health conditions are named `healthBelow` / `healthAbove` and `targetHealthBelow` / `targetHealthAbove`.

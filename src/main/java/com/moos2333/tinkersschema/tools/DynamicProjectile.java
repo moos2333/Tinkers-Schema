@@ -1,6 +1,7 @@
 package com.moos2333.tinkersschema.tools;
 
 import com.moos2333.tinkersschema.TinkersSchema;
+import com.moos2333.tinkersschema.config.LocalizedText;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -71,6 +72,18 @@ public abstract class DynamicProjectile extends ProjectileCore implements Dynami
 
     @Override
     public ToolConfig getConfig() { return config; }
+
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        LocalizedText name = getConfig().getLocalizedName();
+        return name != null ? name.get() : super.getItemStackDisplayName(stack);
+    }
+
+    @Override
+    public String getLocalizedToolName() {
+        LocalizedText name = getConfig().getLocalizedName();
+        return name != null ? name.get() : super.getLocalizedToolName();
+    }
 
     @Override
     public float damagePotential() { return stats.getDamagePotential(); }

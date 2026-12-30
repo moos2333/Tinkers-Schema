@@ -90,6 +90,7 @@ The `resources/` folder is mounted under the `tinkersschema` namespace; the olde
 | Field | Required | Description |
 |---|---|---|
 | `id` | Yes | Registry name (`namespace:path`) |
+| `name` | No | Inline display name; plain string, language map, or `@<lang key>` (defaults to `item.<namespace>.<id>.name`) |
 | `tooltype` | Yes | `sword`, `harvest`, `bow`, `thrown`, or `ammo` |
 | `parts` | Yes | Ordered list of tool parts |
 | `station` | No | `table` (default) or `forge` |
@@ -232,14 +233,23 @@ Any boolean condition can be negated with `false`, e.g. `"undead": false` or `"h
 | Field | Description |
 |---|---|
 | `potions` | Map of potion IDs to `{ duration, amp, target }`; duration in ticks, `amp` defaults to `0` (`amplifier` still accepted) |
+| `fire` | Seconds to set the victim on fire (`0`–`3600`); only living, non-fire-immune targets, with fire protection reducing the duration |
 | `heal` | Healing amount (number or `{ amount, target }`); defaults to `player` |
 | `healthDelta` / `healthPercentDelta` | Flat health change, or a fraction of max health (`0.2` = 20%), defaulting to `target`; negative values deal health loss (`healthPercent` still accepted for `healthPercentDelta`). Health loss never kills: a value that would drop health to `0` leaves `1` health instead, so finishes should use a `damage` block |
 
-Names and descriptions use the standard Tinkers' Construct localization keys in `lang/en_us.lang` and `lang/zh_cn.lang`:
+Names and descriptions can live right in the trait JSON, so one file is enough. `name` and `desc` accept either a plain string for all languages or a map of language codes; `\\n` becomes a line break. Tool JSONs accept an optional `name` in the same format; tool descriptions stay in lang files:
+
+```json
+"name": { "en_us": "Bloodlust", "zh_cn": "嗜血" },
+"desc": "§oEmpowered above 75% health.§r"
+```
+
+A string starting with `@` is treated as a language key reference, resolved at display time (e.g. `"@item.tconstruct.broadsword.name"`). Text is parsed once when the config loads and looked up by the current language code, so switching language or reloading resources takes effect immediately. Missing languages fall back to `en_us`, then to any listed language. Omitting `name` or `desc` uses the standard Tinkers' Construct lang keys as before, so `lang/en_us.lang`, `lang/zh_cn.lang` and resource packs still work; inline text takes precedence over the matching lang key:
 
 ```
 modifier.bloodlust.name=Bloodlust
 modifier.bloodlust.desc=Empowered above 75% health.
+item.tinkersschema.my_tool.name=My Tool
 ```
 
 ## Assets

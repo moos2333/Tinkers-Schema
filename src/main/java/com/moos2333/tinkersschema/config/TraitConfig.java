@@ -8,6 +8,8 @@ import java.util.Map;
 public final class TraitConfig {
 
     private String id;
+    private JsonElement name;
+    private JsonElement desc;
     private Stats stats;
     private Map<String, Integer> enchants;
     private Hook damage;
@@ -19,6 +21,8 @@ public final class TraitConfig {
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+    public JsonElement getName() { return name; }
+    public JsonElement getDesc() { return desc; }
     public Stats getStats() { return stats; }
     public Map<String, Integer> getEnchants() { return enchants; }
     public Hook getDamage() { return damage; }
@@ -117,6 +121,7 @@ public final class TraitConfig {
         @SerializedName(value = "conditions", alternate = {"condition"})
         private Condition conditions;
         private Map<String, PotionSpec> potions;
+        private float fire;
         private JsonElement heal;
         @SerializedName(value = "healthPercentDelta", alternate = {"healthPercent"})
         private JsonElement healthPercentDelta;
@@ -124,6 +129,9 @@ public final class TraitConfig {
 
         public Condition getConditions() { return conditions; }
         public Map<String, PotionSpec> getPotions() { return potions; }
+        public int getFire() {
+            return Float.isFinite(fire) ? (int) Math.max(0f, Math.min(fire, MAX_FIRE)) : 0;
+        }
         public JsonElement getHeal() { return heal; }
         public JsonElement getHealthPercentDelta() { return healthPercentDelta; }
         public JsonElement getHealthDelta() { return healthDelta; }
@@ -142,6 +150,7 @@ public final class TraitConfig {
 
     private static final float MAX_BONUS = 1_000_000f;
     private static final int MAX_INT_BONUS = Integer.MAX_VALUE / 4;
+    private static final int MAX_FIRE = 3600;
 
     private static boolean finite(float value) {
         return Float.isFinite(value);
