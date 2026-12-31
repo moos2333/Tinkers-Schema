@@ -58,7 +58,7 @@ public final class Charge {
     }
 
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase entity, int remaining) {
-        if (entity == null || stack == null) return;
+        if (entity == null || stack == null || ToolHelper.isBroken(stack)) return;
         int charged = chargeTime - remaining;
         if (charged < minCharge) return;
         float ratio = Math.min(1f, (float) charged / (float) chargeTime);

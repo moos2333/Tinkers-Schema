@@ -26,7 +26,7 @@ public final class DynamicToolRegister {
 
     private static final List<ToolCore> DYNAMIC_TOOLS = new ArrayList<>();
 
-    private static List<Item> defaultAmmo;
+    private static volatile List<Item> defaultAmmo;
 
     private DynamicToolRegister() {
     }

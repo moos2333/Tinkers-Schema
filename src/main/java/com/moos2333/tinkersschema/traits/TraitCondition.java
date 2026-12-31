@@ -142,30 +142,30 @@ public final class TraitCondition {
 
         if (attacker != null) {
             if (needHealth && !inBand(ratio(attacker), healthAbove, healthBelow)) return false;
-            if (!matches(sprinting, attacker.isSprinting())) return false;
-            if (!matches(onGround, attacker.onGround)) return false;
-            if (!matches(inWater, attacker.isInWater())) return false;
-            if (!matches(sneaking, attacker.isSneaking())) return false;
-            if (!matches(burning, attacker.isBurning())) return false;
-            if (!matches(wet, attacker.isWet())) return false;
+            if (sprinting != UNSET && !matches(sprinting, attacker.isSprinting())) return false;
+            if (onGround != UNSET && !matches(onGround, attacker.onGround)) return false;
+            if (inWater != UNSET && !matches(inWater, attacker.isInWater())) return false;
+            if (sneaking != UNSET && !matches(sneaking, attacker.isSneaking())) return false;
+            if (burning != UNSET && !matches(burning, attacker.isBurning())) return false;
+            if (wet != UNSET && !matches(wet, attacker.isWet())) return false;
             if (daytime != UNSET || raining != UNSET) {
                 World world = attacker.getEntityWorld();
                 if (world == null) return false;
-                if (!matches(daytime, world.isDaytime())) return false;
-                if (!matches(raining, world.isRaining())) return false;
+                if (daytime != UNSET && !matches(daytime, world.isDaytime())) return false;
+                if (raining != UNSET && !matches(raining, world.isRaining())) return false;
             }
-            if (!matches(undead, attacker.isEntityUndead())) return false;
-            if (!matches(immuneToFire, attacker.isImmuneToFire())) return false;
+            if (undead != UNSET && !matches(undead, attacker.isEntityUndead())) return false;
+            if (immuneToFire != UNSET && !matches(immuneToFire, attacker.isImmuneToFire())) return false;
             if (hungry != UNSET && !matches(hungry, isHungry(attacker))) return false;
             if (offhandEmpty != UNSET && !matches(offhandEmpty, isOffhandEmpty(attacker))) return false;
         }
         if (victim != null) {
             if (needTargetHealth && !inBand(ratio(victim), targetHealthAbove, targetHealthBelow)) return false;
-            if (!matches(targetOnGround, victim.onGround)) return false;
-            if (!matches(targetWet, victim.isWet())) return false;
-            if (!matches(targetUndead, victim.isEntityUndead())) return false;
-            if (!matches(targetImmuneToFire, victim.isImmuneToFire())) return false;
-            if (!matches(targetAlive, victim.isEntityAlive())) return false;
+            if (targetOnGround != UNSET && !matches(targetOnGround, victim.onGround)) return false;
+            if (targetWet != UNSET && !matches(targetWet, victim.isWet())) return false;
+            if (targetUndead != UNSET && !matches(targetUndead, victim.isEntityUndead())) return false;
+            if (targetImmuneToFire != UNSET && !matches(targetImmuneToFire, victim.isImmuneToFire())) return false;
+            if (targetAlive != UNSET && !matches(targetAlive, victim.isEntityAlive())) return false;
         }
         if (potion != null) {
             EntityLivingBase holder = potion.player ? attacker : victim;

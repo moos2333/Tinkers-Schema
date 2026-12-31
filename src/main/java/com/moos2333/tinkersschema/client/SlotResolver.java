@@ -30,11 +30,11 @@ public final class SlotResolver {
         if (key.isEmpty()) return null;
         int[] preset = PRESETS.get(key.toLowerCase(Locale.ROOT));
         if (preset != null) return preset;
-        int comma = slot.indexOf(',');
+        int comma = key.indexOf(',');
         if (comma > 0) {
             try {
-                int x = Integer.parseInt(slot.substring(0, comma).trim());
-                int y = Integer.parseInt(slot.substring(comma + 1).trim());
+                int x = Integer.parseInt(key.substring(0, comma).trim());
+                int y = Integer.parseInt(key.substring(comma + 1).trim());
                 return new int[]{x, y};
             } catch (NumberFormatException ignored) {
             }
