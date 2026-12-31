@@ -42,6 +42,16 @@ public interface DynamicTool {
         NBTTagList tag = TagUtil.getBaseMaterialsTagList(stack);
         List<Material> materials = tag != null ? TinkerUtil.getMaterialsFromTagList(tag) : null;
         if (materials == null || materials.isEmpty()) return name;
+        if (repairParts.length == 1) {
+            int index = repairParts[0];
+            if (index >= 0 && index < materials.size()) {
+                Material material = materials.get(index);
+                if (material != null) {
+                    return Material.getCombinedItemName(name, Collections.singletonList(material));
+                }
+            }
+            return name;
+        }
         Set<Material> used = new LinkedHashSet<>();
         for (int index : repairParts) {
             if (index >= 0 && index < materials.size()) {

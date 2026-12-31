@@ -1,9 +1,14 @@
 # Changelog
 
+## 0.8.5
+
+- Guarded charged ability release against broken tools: if a tool breaks mid-charge, releasing it no longer triggers the lunge, slam, boost or potion effect.
+- Trait condition checks now skip unset state flags entirely, making per-hit and per-mining evaluations cheaper for traits that only use a few conditions.
+- Inline tool names skip per-call set allocation when the tool has a single repair part.
+
 ## 0.8.4
 
 - Fixed inline tool `name` dropping the usual material prefix from item names (e.g. `Paper War Club`); material naming now matches standard Tinkers' Construct tools again.
-- Guarded charged ability release against broken tools and tightened trait condition checks.
 
 ## 0.8.3
 
