@@ -63,7 +63,7 @@ public final class MaterialConfig {
         public Float getDurability() { return finite(durability); }
         public Float getDefense() { return finite(defense); }
 
-        public boolean isComplete() { return durability != null && defense != null; }
+        public boolean isComplete() { return getDurability() != null && getDefense() != null; }
     }
 
     public static final class ArmorPlates {
@@ -75,7 +75,7 @@ public final class MaterialConfig {
         public Float getDurability() { return finite(durability); }
         public Float getToughness() { return finite(toughness); }
 
-        public boolean isComplete() { return modifier != null && durability != null && toughness != null; }
+        public boolean isComplete() { return getModifier() != null && getDurability() != null && getToughness() != null; }
     }
 
     public static final class ArmorTrim {
@@ -83,7 +83,7 @@ public final class MaterialConfig {
 
         public Float getDurability() { return finite(durability); }
 
-        public boolean isComplete() { return durability != null; }
+        public boolean isComplete() { return getDurability() != null; }
     }
 
     public static final class Head {
@@ -100,7 +100,8 @@ public final class MaterialConfig {
         public Integer getHarvestLevel() { return clamp(harvestlevel); }
 
         public boolean isComplete() {
-            return durability != null && miningspeed != null && attack != null && harvestlevel != null;
+            return getDurability() != null && getMiningSpeed() != null && getAttack() != null
+                    && getHarvestLevel() != null;
         }
     }
 
@@ -111,7 +112,7 @@ public final class MaterialConfig {
         public Float getModifier() { return finite(modifier); }
         public Integer getDurability() { return clamp(durability); }
 
-        public boolean isComplete() { return modifier != null && durability != null; }
+        public boolean isComplete() { return getModifier() != null && getDurability() != null; }
     }
 
     public static final class Extra {
@@ -119,7 +120,7 @@ public final class MaterialConfig {
 
         public Integer getDurability() { return clamp(durability); }
 
-        public boolean isComplete() { return durability != null; }
+        public boolean isComplete() { return getDurability() != null; }
     }
 
     public static final class Bow {
@@ -132,7 +133,7 @@ public final class MaterialConfig {
         public Float getRange() { return finite(range); }
         public Float getBonusDamage() { return finite(bonusdamage); }
 
-        public boolean isComplete() { return drawspeed != null && range != null && bonusdamage != null; }
+        public boolean isComplete() { return getDrawSpeed() != null && getRange() != null && getBonusDamage() != null; }
     }
 
     public static final class BowString {
@@ -140,7 +141,7 @@ public final class MaterialConfig {
 
         public Float getMultiplier() { return finite(multiplier); }
 
-        public boolean isComplete() { return multiplier != null; }
+        public boolean isComplete() { return getMultiplier() != null; }
     }
 
     public static final class Shaft {
@@ -151,7 +152,7 @@ public final class MaterialConfig {
         public Float getMultiplier() { return finite(multiplier); }
         public Integer getBonusAmmo() { return clamp(bonusammo); }
 
-        public boolean isComplete() { return multiplier != null && bonusammo != null; }
+        public boolean isComplete() { return getMultiplier() != null && getBonusAmmo() != null; }
     }
 
     public static final class Fletching {
@@ -161,7 +162,7 @@ public final class MaterialConfig {
         public Float getAccuracy() { return finite(accuracy); }
         public Float getMultiplier() { return finite(multiplier); }
 
-        public boolean isComplete() { return accuracy != null && multiplier != null; }
+        public boolean isComplete() { return getAccuracy() != null && getMultiplier() != null; }
     }
 
     private static final int MAX_INT = Integer.MAX_VALUE / 4;

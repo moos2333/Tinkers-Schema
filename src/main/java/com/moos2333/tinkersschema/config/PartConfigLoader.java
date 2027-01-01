@@ -24,7 +24,9 @@ import java.util.regex.Pattern;
 
 public final class PartConfigLoader {
 
-    private static final Gson GSON = new Gson();
+    private static final class GsonHolder {
+        static final Gson INSTANCE = new Gson();
+    }
     private static final int MAX_COST = 65536;
     private static final Pattern COST_PATTERN = Pattern.compile("^(\\d+(?:\\.\\d+)?)?\\s*([A-Za-z\\x{4E00}-\\x{9FFF}]+)?$",
             Pattern.CASE_INSENSITIVE);
@@ -68,14 +70,14 @@ public final class PartConfigLoader {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
                 if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
                 if (content.startsWith("[")) {
-                    PartConfig[] configs = GSON.fromJson(content, PartConfig[].class);
+                    PartConfig[] configs = GsonHolder.INSTANCE.fromJson(content, PartConfig[].class);
                     if (configs != null) {
                         for (PartConfig config : configs) {
                             addOne(config, logger, fileName, fallbackId);
                         }
                     }
                 } else {
-                    addOne(GSON.fromJson(content, PartConfig.class), logger, fileName, fallbackId);
+                    addOne(GsonHolder.INSTANCE.fromJson(content, PartConfig.class), logger, fileName, fallbackId);
                 }
             } catch (Exception e) {
                 logger.error("Failed to load: {}", fileName, e);

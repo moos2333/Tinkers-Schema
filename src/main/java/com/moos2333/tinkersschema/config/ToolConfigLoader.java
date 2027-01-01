@@ -16,7 +16,9 @@ import java.util.Set;
 
 public final class ToolConfigLoader {
 
-    private static final Gson GSON = new Gson();
+    private static final class GsonHolder {
+        static final Gson INSTANCE = new Gson();
+    }
     private static final List<ToolConfig> CONFIGS = new ArrayList<>();
     private static final Set<String> IDS = new HashSet<>();
 
@@ -38,7 +40,7 @@ public final class ToolConfigLoader {
             try {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
                 if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
-                ToolConfig config = GSON.fromJson(content, ToolConfig.class);
+                ToolConfig config = GsonHolder.INSTANCE.fromJson(content, ToolConfig.class);
                 if (!addConfig(config)) {
                     logger.warn("Skipped tool config: {}", file.getName());
                 }

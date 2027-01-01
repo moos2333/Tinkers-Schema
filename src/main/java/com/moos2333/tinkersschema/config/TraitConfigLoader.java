@@ -16,7 +16,9 @@ import java.util.Set;
 
 public final class TraitConfigLoader {
 
-    private static final Gson GSON = new Gson();
+    private static final class GsonHolder {
+        static final Gson INSTANCE = new Gson();
+    }
 
     private TraitConfigLoader() {
     }
@@ -38,14 +40,14 @@ public final class TraitConfigLoader {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
                 if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
                 if (content.startsWith("[")) {
-                    TraitConfig[] configs = GSON.fromJson(content, TraitConfig[].class);
+                    TraitConfig[] configs = GsonHolder.INSTANCE.fromJson(content, TraitConfig[].class);
                     if (configs != null) {
                         for (TraitConfig config : configs) {
                             loadOne(config, ids, logger, name, null);
                         }
                     }
                 } else {
-                    loadOne(GSON.fromJson(content, TraitConfig.class), ids, logger, name, fallbackId);
+                    loadOne(GsonHolder.INSTANCE.fromJson(content, TraitConfig.class), ids, logger, name, fallbackId);
                 }
             } catch (Exception e) {
                 logger.error("Failed to load: {}", name, e);

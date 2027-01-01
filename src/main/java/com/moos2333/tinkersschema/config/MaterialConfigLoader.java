@@ -43,7 +43,9 @@ import java.util.Set;
 
 public final class MaterialConfigLoader {
 
-    private static final Gson GSON = new Gson();
+    private static final class GsonHolder {
+        static final Gson INSTANCE = new Gson();
+    }
 
     private static final String[] FORMS = {"ingot", "nugget", "block", "shard", "fragment", "gem"};
     private static final int[] FORM_VALUES = {
@@ -74,14 +76,14 @@ public final class MaterialConfigLoader {
                 String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
                 if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
                 if (content.startsWith("[")) {
-                    MaterialConfig[] configs = GSON.fromJson(content, MaterialConfig[].class);
+                    MaterialConfig[] configs = GsonHolder.INSTANCE.fromJson(content, MaterialConfig[].class);
                     if (configs != null) {
                         for (MaterialConfig config : configs) {
                             loadOne(config, logger, name, null);
                         }
                     }
                 } else {
-                    loadOne(GSON.fromJson(content, MaterialConfig.class), logger, name, fallbackId);
+                    loadOne(GsonHolder.INSTANCE.fromJson(content, MaterialConfig.class), logger, name, fallbackId);
                 }
             } catch (Exception e) {
                 logger.error("Failed to load: {}", name, e);
@@ -233,7 +235,7 @@ public final class MaterialConfigLoader {
         }
         Armor armor = stats.getArmor();
         if (armor != null) {
-            ConArmSupport.applyStats(material, armor, logger, identifier);
+            any |= ConArmSupport.applyStats(material, armor, logger, identifier);
         }
         return any;
     }
