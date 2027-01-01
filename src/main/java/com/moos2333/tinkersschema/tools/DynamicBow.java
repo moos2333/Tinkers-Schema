@@ -130,6 +130,12 @@ public class DynamicBow extends BowCore implements DynamicTool, ICustomCrosshair
     }
 
     @Override
+    public String getLocalizedDescription() {
+        LocalizedText desc = getConfig().getLocalizedDesc();
+        return desc != null ? desc.get() : super.getLocalizedDescription();
+    }
+
+    @Override
     public float damagePotential() { return stats.getDamagePotential(); }
 
     @Override

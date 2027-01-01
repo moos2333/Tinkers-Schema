@@ -237,7 +237,7 @@ Any boolean condition can be negated with `false`, e.g. `"undead": false` or `"h
 | `heal` | Healing amount (number or `{ amount, target }`); defaults to `player` |
 | `healthDelta` / `healthPercentDelta` | Flat health change, or a fraction of max health (`0.2` = 20%), defaulting to `target`; negative values deal health loss (`healthPercent` still accepted for `healthPercentDelta`). Health loss never kills: a value that would drop health to `0` leaves `1` health instead, so finishes should use a `damage` block |
 
-Names and descriptions can live right in the trait JSON, so one file is enough. `name` and `desc` accept either a plain string for all languages or a map of language codes; `\\n` becomes a line break. Tool JSONs accept an optional `name` in the same format; tool descriptions stay in lang files:
+Names and descriptions can live right in the trait JSON, so one file is enough. `name` and `desc` accept either a plain string for all languages or a map of language codes; `\\n` becomes a line break. Tool JSONs accept an optional `name` and `desc` in the same format — for long tool descriptions, keep the text in a lang file and reference it with `"@item.<namespace>.<id>.desc"`, or write it inline with `\\n` breaks:
 
 ```json
 "name": { "en_us": "Bloodlust", "zh_cn": "嗜血" },

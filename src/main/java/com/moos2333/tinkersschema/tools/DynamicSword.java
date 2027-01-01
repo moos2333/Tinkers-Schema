@@ -56,6 +56,12 @@ public class DynamicSword extends SwordCore implements DynamicTool {
     }
 
     @Override
+    public String getLocalizedDescription() {
+        LocalizedText desc = getConfig().getLocalizedDesc();
+        return desc != null ? desc.get() : super.getLocalizedDescription();
+    }
+
+    @Override
     public float damagePotential() { return stats.getDamagePotential(); }
 
     @Override

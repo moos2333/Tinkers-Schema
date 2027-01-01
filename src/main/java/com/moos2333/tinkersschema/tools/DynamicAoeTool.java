@@ -73,6 +73,12 @@ public class DynamicAoeTool extends AoeToolCore implements DynamicTool {
     }
 
     @Override
+    public String getLocalizedDescription() {
+        LocalizedText desc = getConfig().getLocalizedDesc();
+        return desc != null ? desc.get() : super.getLocalizedDescription();
+    }
+
+    @Override
     public boolean isEffective(IBlockState state) {
         return effectiveMaterials.contains(state.getMaterial());
     }

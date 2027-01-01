@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- Tool JSONs accept an optional `desc` in the same format as trait text: a plain string, a map of language codes, or a `@<lang key>` reference, with `\\n` line breaks and immediate language switching. Omitted descriptions keep using the standard `item.<namespace>.<id>.desc` lang key.
+
 ## 0.8.5
 
 - Guarded charged ability release against broken tools: if a tool breaks mid-charge, releasing it no longer triggers the lunge, slam, boost or potion effect.

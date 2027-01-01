@@ -17,6 +17,7 @@ public class ToolConfig {
 
     private String id;
     private JsonElement name;
+    private JsonElement desc;
     private String tooltype;
     private String station = "table";
     private List<String> categories;
@@ -47,6 +48,7 @@ public class ToolConfig {
 
     private transient ResourceLocation cachedLocation;
     private transient volatile LocalizedText localizedName;
+    private transient volatile LocalizedText localizedDesc;
 
     public String getId() { return id; }
     public LocalizedText getLocalizedName() {
@@ -55,6 +57,15 @@ public class ToolConfig {
         if (text == null) {
             text = LocalizedText.of(name);
             localizedName = text;
+        }
+        return text;
+    }
+    public LocalizedText getLocalizedDesc() {
+        if (desc == null) return null;
+        LocalizedText text = localizedDesc;
+        if (text == null) {
+            text = LocalizedText.of(desc);
+            localizedDesc = text;
         }
         return text;
     }
