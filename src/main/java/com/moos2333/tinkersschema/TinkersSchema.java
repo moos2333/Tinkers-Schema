@@ -1,6 +1,7 @@
 package com.moos2333.tinkersschema;
 
 import com.moos2333.tinkersschema.common.CommonProxy;
+import com.moos2333.tinkersschema.config.MaterialConfigLoader;
 import com.moos2333.tinkersschema.config.ToolConfigLoader;
 import com.moos2333.tinkersschema.config.TraitConfigLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -34,6 +35,7 @@ public class TinkersSchema {
     public void preInit(FMLPreInitializationEvent event) {
         TraitConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         ToolConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
+        MaterialConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         proxy.loadResources(event.getModConfigurationDirectory());
     }
 
@@ -44,6 +46,7 @@ public class TinkersSchema {
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
+        MaterialConfigLoader.finish();
         proxy.registerBookPages();
     }
 }

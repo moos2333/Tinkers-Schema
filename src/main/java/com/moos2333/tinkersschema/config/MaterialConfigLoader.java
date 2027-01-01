@@ -1,0 +1,324 @@
+package com.moos2333.tinkersschema.config;
+
+import com.google.gson.Gson;
+import com.moos2333.tinkersschema.TinkersSchema;
+import com.moos2333.tinkersschema.Tags;
+import com.moos2333.tinkersschema.config.MaterialConfig.Bow;
+import com.moos2333.tinkersschema.config.MaterialConfig.BowString;
+import com.moos2333.tinkersschema.config.MaterialConfig.Extra;
+import com.moos2333.tinkersschema.config.MaterialConfig.Fletching;
+import com.moos2333.tinkersschema.config.MaterialConfig.Handle;
+import com.moos2333.tinkersschema.config.MaterialConfig.Head;
+import com.moos2333.tinkersschema.config.MaterialConfig.Shaft;
+import com.moos2333.tinkersschema.config.MaterialConfig.Stats;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+import org.apache.logging.log4j.Logger;
+import slimeknights.tconstruct.library.TinkerRegistry;
+import slimeknights.tconstruct.library.Util;
+import slimeknights.tconstruct.library.materials.ArrowShaftMaterialStats;
+import slimeknights.tconstruct.library.materials.BowMaterialStats;
+import slimeknights.tconstruct.library.materials.BowStringMaterialStats;
+import slimeknights.tconstruct.library.materials.ExtraMaterialStats;
+import slimeknights.tconstruct.library.materials.FletchingMaterialStats;
+import slimeknights.tconstruct.library.materials.HandleMaterialStats;
+import slimeknights.tconstruct.library.materials.HeadMaterialStats;
+import slimeknights.tconstruct.library.materials.Material;
+import slimeknights.tconstruct.library.modifiers.IModifier;
+import slimeknights.tconstruct.library.traits.ITrait;
+import slimeknights.tconstruct.smeltery.TinkerSmeltery;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public final class MaterialConfigLoader {
+
+    private static final Gson GSON = new Gson();
+
+    private static final String[] FORMS = {"ingot", "nugget", "block", "shard", "fragment", "gem"};
+    private static final int[] FORM_VALUES = {
+            Material.VALUE_Ingot, Material.VALUE_Nugget, Material.VALUE_Block,
+            Material.VALUE_Shard, Material.VALUE_Fragment, Material.VALUE_Gem
+    };
+    private static final Set<String> CASTING_SUFFIX_FORMS = new HashSet<>(Arrays.asList("ingot", "nugget", "block"));
+
+    private static List<DeferredItem> deferredItems;
+    private static List<DeferredTrait> deferredTraits;
+
+    private MaterialConfigLoader() {
+    }
+
+    public static void load(File configDir, Logger logger) {
+        File dir = new File(configDir, Tags.MOD_ID + "/materials");
+        if (!dir.exists() && !dir.mkdirs()) {
+            logger.warn("Failed to create directory: {}", dir);
+            return;
+        }
+        File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
+        if (files == null) return;
+        Arrays.sort(files);
+        for (File file : files) {
+            String name = file.getName();
+            String fallbackId = name.substring(0, name.length() - 5);
+            try {
+                String content = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+                if (!content.isEmpty() && content.charAt(0) == '\uFEFF') content = content.substring(1).trim();
+                if (content.startsWith("[")) {
+                    MaterialConfig[] configs = GSON.fromJson(content, MaterialConfig[].class);
+                    if (configs != null) {
+                        for (MaterialConfig config : configs) {
+                            loadOne(config, logger, name, null);
+                        }
+                    }
+                } else {
+                    loadOne(GSON.fromJson(content, MaterialConfig.class), logger, name, fallbackId);
+                }
+            } catch (Exception e) {
+                logger.error("Failed to load: {}", name, e);
+            }
+        }
+    }
+
+    public static void finish() {
+        if (deferredTraits != null) {
+            for (DeferredTrait deferred : deferredTraits) {
+                ITrait trait = resolveTrait(deferred.traitId);
+                if (trait != null) {
+                    deferred.material.addTrait(trait);
+                } else {
+                    TinkersSchema.LOGGER.warn("Unknown trait '{}' in material '{}'", deferred.traitId, deferred.material.identifier);
+                }
+            }
+            deferredTraits = null;
+        }
+        if (deferredItems != null) {
+            for (DeferredItem deferred : deferredItems) {
+                ItemStack stack = DynamicMaterial.resolveItem(deferred.itemId);
+                if (stack == null) {
+                    TinkersSchema.LOGGER.warn("Unknown item '{}' in material '{}'", deferred.itemId, deferred.material.identifier);
+                    continue;
+                }
+                deferred.material.addItem(stack, 1, deferred.value);
+                if (deferred.fluid != null) {
+                    TinkerRegistry.registerMelting(stack, deferred.fluid, deferred.value);
+                }
+                if (deferred.representative) {
+                    deferred.material.setRepresentativeItem(stack);
+                }
+            }
+            deferredItems = null;
+        }
+    }
+
+    private static ITrait resolveTrait(String id) {
+        ITrait trait = TinkerRegistry.getTrait(id);
+        if (trait != null) return trait;
+        IModifier modifier = TinkerRegistry.getModifier(id);
+        return modifier instanceof ITrait ? (ITrait) modifier : null;
+    }
+
+    private static void loadOne(MaterialConfig config, Logger logger, String name, String fallbackId) {
+        if (config != null && (config.getId() == null || config.getId().trim().isEmpty())) {
+            config.setId(fallbackId);
+        }
+        if (config != null && register(config, logger, name)) {
+            logger.info("Loaded custom material '{}'", config.getId());
+        } else {
+            logger.warn("Skipped material config: {}", name);
+        }
+    }
+
+    private static boolean register(MaterialConfig config, Logger logger, String name) {
+        String id = config.getId();
+        if (id == null || id.trim().isEmpty()) return false;
+        String identifier = Util.sanitizeLocalizationString(id.trim());
+        if (identifier == null || identifier.isEmpty() || TinkerRegistry.getMaterial(identifier) != Material.UNKNOWN) {
+            return false;
+        }
+
+        Fluid fluid = DynamicMaterial.resolveFluid(config.getFluid());
+        if (config.getFluid() != null && !config.getFluid().trim().isEmpty() && fluid == null) {
+            logger.warn("Unknown fluid '{}' in material '{}'", config.getFluid(), identifier);
+        }
+
+        Material material = new DynamicMaterial(identifier, DynamicMaterial.resolveColor(config.getColor()),
+                LocalizedText.of(config.getName()));
+
+        Stats stats = config.getStats();
+        boolean hasStats = applyStats(material, stats, logger, identifier);
+        if (!hasStats) {
+            logger.warn("Material '{}' has no usable stats; parts cannot be made from it", identifier);
+        }
+
+        boolean hasItems = applyItems(material, config.getItems(), fluid, logger, identifier);
+
+        if (fluid != null) {
+            material.setFluid(fluid);
+            material.setCastable(true);
+            TinkerSmeltery.registerToolpartMeltingCasting(material);
+        }
+        if (hasItems) {
+            material.setCraftable(true);
+        }
+
+        deferTraits(material, config.getTraits());
+
+        config.setId(identifier);
+        TinkerRegistry.addMaterial(material);
+        return true;
+    }
+
+    private static boolean applyStats(Material material, Stats stats, Logger logger, String identifier) {
+        if (stats == null) return false;
+        boolean any = false;
+        Head head = stats.getHead();
+        if (head != null && head.isComplete()) {
+            material.addStats(new HeadMaterialStats(head.getDurability(), head.getMiningSpeed(),
+                    head.getAttack(), head.getHarvestLevel()));
+            any = true;
+        } else if (head != null) {
+            logger.warn("Incomplete head stats in material '{}'", identifier);
+        }
+        Handle handle = stats.getHandle();
+        if (handle != null && handle.isComplete()) {
+            material.addStats(new HandleMaterialStats(handle.getModifier(), handle.getDurability()));
+            any = true;
+        } else if (handle != null) {
+            logger.warn("Incomplete handle stats in material '{}'", identifier);
+        }
+        Extra extra = stats.getExtra();
+        if (extra != null && extra.isComplete()) {
+            material.addStats(new ExtraMaterialStats(extra.getDurability()));
+            any = true;
+        } else if (extra != null) {
+            logger.warn("Incomplete extra stats in material '{}'", identifier);
+        }
+        Bow bow = stats.getBow();
+        if (bow != null && bow.isComplete()) {
+            material.addStats(new BowMaterialStats(bow.getDrawSpeed(), bow.getRange(), bow.getBonusDamage()));
+            any = true;
+        } else if (bow != null) {
+            logger.warn("Incomplete bow stats in material '{}'", identifier);
+        }
+        BowString bowString = stats.getBowString();
+        if (bowString != null && bowString.isComplete()) {
+            material.addStats(new BowStringMaterialStats(bowString.getMultiplier()));
+            any = true;
+        } else if (bowString != null) {
+            logger.warn("Incomplete bowstring stats in material '{}'", identifier);
+        }
+        Shaft shaft = stats.getShaft();
+        if (shaft != null && shaft.isComplete()) {
+            material.addStats(new ArrowShaftMaterialStats(shaft.getMultiplier(), shaft.getBonusAmmo()));
+            any = true;
+        } else if (shaft != null) {
+            logger.warn("Incomplete shaft stats in material '{}'", identifier);
+        }
+        Fletching fletching = stats.getFletching();
+        if (fletching != null && fletching.isComplete()) {
+            material.addStats(new FletchingMaterialStats(fletching.getAccuracy(), fletching.getMultiplier()));
+            any = true;
+        } else if (fletching != null) {
+            logger.warn("Incomplete fletching stats in material '{}'", identifier);
+        }
+        return any;
+    }
+
+    private static boolean applyItems(Material material, Map<String, String> items, Fluid fluid,
+                                      Logger logger, String identifier) {
+        if (items == null || items.isEmpty()) return false;
+        Set<String> suffixes = fluid != null ? new HashSet<>(2) : null;
+        boolean any = false;
+        for (Map.Entry<String, String> entry : items.entrySet()) {
+            String key = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
+            int form = formIndex(key);
+            if (form < 0) {
+                logger.warn("Unknown item form '{}' in material '{}'", entry.getKey(), identifier);
+                continue;
+            }
+            String value = entry.getValue();
+            if (value == null || value.trim().isEmpty()) continue;
+            value = value.trim();
+            int formValue = FORM_VALUES[form];
+            if (value.indexOf(':') >= 0) {
+                deferItem(material, value, formValue, fluid, "ingot".equals(key));
+                any = true;
+                continue;
+            }
+            String ore = key + value;
+            material.addItem(ore, 1, formValue);
+            any = true;
+            if (fluid != null) {
+                if (CASTING_SUFFIX_FORMS.contains(key)) {
+                    suffixes.add(value);
+                } else {
+                    TinkerRegistry.registerMelting(ore, fluid, formValue);
+                }
+                if ("ingot".equals(key)) {
+                    material.setRepresentativeItem(ore);
+                }
+            }
+        }
+        if (suffixes != null) {
+            for (String suffix : suffixes) {
+                TinkerSmeltery.registerOredictMeltingCasting(fluid, suffix);
+            }
+        }
+        return any;
+    }
+
+    private static void deferTraits(Material material, List<String> traits) {
+        if (traits == null) return;
+        for (String traitId : traits) {
+            if (traitId == null || traitId.trim().isEmpty()) continue;
+            if (deferredTraits == null) deferredTraits = new ArrayList<>();
+            deferredTraits.add(new DeferredTrait(material, traitId.trim()));
+        }
+    }
+
+    private static void deferItem(Material material, String itemId, int value, Fluid fluid, boolean representative) {
+        if (deferredItems == null) deferredItems = new ArrayList<>();
+        deferredItems.add(new DeferredItem(material, itemId, value, fluid, representative));
+    }
+
+    private static int formIndex(String key) {
+        for (int i = 0; i < FORMS.length; i++) {
+            if (FORMS[i].equals(key)) return i;
+        }
+        return -1;
+    }
+
+    private static final class DeferredItem {
+        final Material material;
+        final String itemId;
+        final int value;
+        final Fluid fluid;
+        final boolean representative;
+
+        DeferredItem(Material material, String itemId, int value, Fluid fluid, boolean representative) {
+            this.material = material;
+            this.itemId = itemId;
+            this.value = value;
+            this.fluid = fluid;
+            this.representative = representative;
+        }
+    }
+
+    private static final class DeferredTrait {
+        final Material material;
+        final String traitId;
+
+        DeferredTrait(Material material, String traitId) {
+            this.material = material;
+            this.traitId = traitId;
+        }
+    }
+}

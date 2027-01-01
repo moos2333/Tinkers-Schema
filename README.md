@@ -1,6 +1,6 @@
 # Tinkers' Schema
 
-Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Construct 2** on Minecraft 1.12.2. It registers custom melee weapons, harvest tools, bows, throwing weapons and ammo from JSON files, so no Java code is involved.
+Tinkers' Schema is a data-driven registration framework for **Tinkers' Construct 2** on Minecraft 1.12.2. It registers custom melee weapons, harvest tools, bows, throwing weapons, ammo and materials from JSON files, so no Java code is involved.
 
 ## What It Does
 
@@ -8,6 +8,7 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 - A tool is defined by a single JSON file in `config/tinkersschema/tools/`
 - The JSON declares the tool's parts, stats, traits, GUI layout and crafting station (Tool Station or Tool Forge)
 - Each tool behaves as a first-class Tinkers' item: it is craftable in the Tool Station, repairable, modifiable, and compatible with existing materials
+- Materials can also be defined in JSON: existing items and fluids become full Tinkers' material sources, without adding any new content
 - Existing Tinkers' Construct content is never modified; the mod only adds new entries
 
 ## Recommended Companions
@@ -36,6 +37,8 @@ Tinkers' Schema is a data-driven tool registration framework for **Tinkers' Cons
 │       │   └── <tool_name>.json
 │       ├── traits/
 │       │   └── <trait_name>.json
+│       ├── materials/
+│       │   └── <material_name>.json
 │       └── resources/
 │           ├── lang/
 │           ├── models/item/tools/
@@ -252,6 +255,49 @@ modifier.bloodlust.desc=Empowered above 75% health.
 item.tinkersschema.my_tool.name=My Tool
 ```
 
+### Custom Materials
+
+Register Tinkers' Construct materials from JSON in `config/tinkersschema/materials/*.json`. The mod adds no new content of its own: a material binds items and fluids that already exist, so any item or molten fluid can become a full material source for part crafting, smelting and casting. One material per file with the file name supplying the id (`blazewood.json` → `blazewood`), or a JSON array where each entry declares `id`.
+
+```json
+{
+  "name": { "en_us": "Blazewood", "zh_cn": "炽木" },
+  "color": "#96542e",
+  "items": {
+    "ingot":  "blaze",
+    "nugget": "blaze",
+    "block":  "blaze"
+  },
+  "fluid": "tconstruct:molten_glass",
+  "stats": {
+    "head":      { "durability": 480, "miningspeed": 6.5, "attack": 4.0, "harvestlevel": 2 },
+    "handle":    { "modifier": 1.2, "durability": 40 },
+    "extra":     { "durability": 120 },
+    "bow":       { "drawspeed": 28, "range": 1.1, "bonusdamage": 1 },
+    "bowstring": { "multiplier": 1.1 },
+    "shaft":     { "multiplier": 0.85, "bonusammo": 12 },
+    "fletching": { "accuracy": 0.85, "multiplier": 1.2 }
+  },
+  "traits": ["infuriation"]
+}
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | Array only | Material identifier; defaults to the file name |
+| `name` | No | Inline display name, same format as tool names; defaults to the `material.<id>.name` lang key |
+| `color` | No | Hex `#96542e` / `0x96542E`, or a named color like `gold`; defaults to white |
+| `items` | No | Form keys mapped to item sources, see below |
+| `fluid` | No | An existing fluid id; makes the material castable and registers part casting and item melting |
+| `stats` | No | Stat blocks; each block requires all of its fields, an incomplete block is skipped with a warning |
+| `traits` | No | Trait identifiers applied as default traits; resolved after all mods load |
+
+Item sources follow Tinkers' Construct's own value system. The keys are material forms — `ingot` (144), `nugget` (16), `block` (1296), `shard` (72), `fragment` (36), `gem` (666) — and the value is either an ore dictionary suffix (`blaze` → `ingotBlaze`, `nuggetBlaze`, …) or a full item ID (`minecraft:blaze_rod`). The `ingot` entry doubles as the representative item shown in GUIs. Items give the material part-builder crafting at the form's value; with a fluid, suffix items are melted and castable through the standard ore cycle, and full item IDs are melted into the fluid for their value in millibuckets.
+
+A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material.
+
+Names use the standard Tinkers' lang keys — `material.<id>.name` for the display name and `material.<id>.prefix` for the tool-name prefix; without a prefix key, tools read `<Material Name> <Tool Name>`.
+
 ## Assets
 
 Paths below are relative to a namespace root. The client mounts `config/tinkersschema/resources/` directly under the `tinkersschema` namespace, so files go in `config/tinkersschema/resources/models/...`, `config/tinkersschema/resources/lang/...`, and so on. The older `config/tinkersschema/resources/assets/<namespace>/` layout still works (and is needed for custom namespaces), as do normal resource packs and Resource Loader's `resources/<namespace>/` layout. A tool whose `id` specifies another namespace, such as `mymod:pickaxe_axe`, reads from `assets/mymod/` or a resource pack.
@@ -284,7 +330,7 @@ Keys are modifier identifiers; values are the overlay textures drawn on top of t
 
 ## Roadmap
 
-- **Next**: Custom tool parts will be registerable from JSON; currently only vanilla Tinkers' parts can be used
+- **Next**: Custom tool parts registerable from JSON; currently only vanilla Tinkers' parts can be used
 - Armor is not planned: Tinkers' Construct has no armor system on 1.12.2
 
 ## License
