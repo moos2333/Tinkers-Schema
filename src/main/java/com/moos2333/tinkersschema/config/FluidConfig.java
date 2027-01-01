@@ -6,7 +6,6 @@ import java.util.Locale;
 
 public final class FluidConfig {
 
-    private String id;
     private JsonElement name;
     private String color;
     private String type;
@@ -19,8 +18,6 @@ public final class FluidConfig {
     private Boolean block;
     private Boolean bucket;
 
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
     public JsonElement getName() { return name; }
     public String getColor() { return color; }
 

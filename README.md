@@ -41,8 +41,6 @@ Tinkers' Schema is a data-driven registration framework for **Tinkers' Construct
 │       │   └── <material_name>.json
 │       ├── parts/
 │       │   └── <part_name>.json
-│       ├── fluids/
-│       │   └── <fluid_name>.json
 │       └── resources/
 │           ├── lang/
 │           ├── models/item/tools/
@@ -262,7 +260,7 @@ item.tinkersschema.my_tool.name=My Tool
 
 ### Custom Materials
 
-Register Tinkers' Construct materials from JSON in `config/tinkersschema/materials/*.json`. A material binds items and fluids — existing ones or fluids defined in `config/tinkersschema/fluids/` — so any item or molten fluid can become a full material source for part crafting, smelting and casting. One material per file with the file name supplying the id (`blazewood.json` → `blazewood`), or a JSON array where each entry declares `id`.
+Register Tinkers' Construct materials from JSON in `config/tinkersschema/materials/*.json`. A material binds items and a fluid — either an existing fluid or one created inline for that material — so any item or molten fluid can become a full material source for part crafting, smelting and casting. One material per file with the file name supplying the id (`blazewood.json` → `blazewood`), or a JSON array where each entry declares `id`.
 
 ```json
 {
@@ -293,7 +291,7 @@ Register Tinkers' Construct materials from JSON in `config/tinkersschema/materia
 | `name` | No | Inline display name, same format as tool names; defaults to the `material.<id>.name` lang key |
 | `color` | No | Hex `#96542e` / `0x96542E`, or a named color like `gold`; defaults to white |
 | `items` | No | Form keys mapped to an item source or an array of sources, see below |
-| `fluid` | No | A fluid id (an existing fluid or a custom fluid from `fluids/`); makes the material castable and registers part casting and item melting |
+| `fluid` | No | A fluid id string to reference an existing fluid, or an object to create a fluid for this material; makes the material castable and registers part casting and item melting |
 | `stats` | No | Stat blocks; each block requires all of its fields, an incomplete block is skipped with a warning |
 | `traits` | No | Trait identifiers applied as default traits; resolved after all mods load |
 | `looks` | No | Optional client-side renderer block (see below); omitted keeps the standard color tint |
@@ -327,25 +325,23 @@ For example, `"looks": { "type": "colored", "suffix": "contrast" }` gives the fl
 
 A missing required field or unknown `type` logs a warning and leaves the default color tint in place.
 
-### Custom Fluids
+#### Inline Fluid
 
-Register Tinkers' Construct fluids from JSON in `config/tinkersschema/fluids/*.json`. A fluid configuration defines a Forge fluid with Tinkers' Construct's molten look — tinted Tinkers' fluid textures, a placeable molten block and universal bucket support — and can then be bound to a material by id. One fluid per file with the file name supplying the id (`sterling_silver.json` → `sterling_silver`), or a JSON array where each entry declares `id`.
+Set `fluid` to an object to create a dedicated molten fluid for this material; the fluid id is the material id. `{}` is enough for the typical case: it inherits the material's `color`, derives its display name from the material's inline `name` (`Iron` → `Molten Iron`, `铁` → `熔融铁`), defaults to vanilla lava's physical properties, and registers a placeable `tinkersschema:molten_<id>` block and universal bucket support. An id already registered by another mod is skipped with a warning.
 
 ```json
 {
-  "name": { "en_us": "Molten Sterling Silver", "zh_cn": "熔融纯银" },
+  "name": { "en_us": "Sterling Silver", "zh_cn": "纯银" },
   "color": "#D6D6E2",
-  "temperature": 900,
-  "luminosity": 4,
-  "rarity": "rare"
+  "items": { "ingot": "mod:sterling_silver_ingot" },
+  "fluid": { "temperature": 900, "luminosity": 4, "rarity": "rare" }
 }
 ```
 
 | Field | Required | Description |
 |---|---|---|
-| `id` | Array only | Fluid identifier, also the Forge fluid name; for a single fluid omitted, the file name supplies it; lowercase letters, digits and underscores only |
-| `name` | No | Inline display name, same format as tool names; applies to the fluid and its block, defaulting to the `fluid.tinkersschema.<id>.name` lang key |
-| `color` | No | Hex `#D6D6E2` / `0xD6D6E2`, or a named color like `gold`; defaults to white |
+| `name` | No | Inline display name for the fluid and its block; defaults to `Molten <Material Name>` / `熔融<材料名>` when the material has an inline `name`, otherwise `fluid.tinkersschema.<id>.name` |
+| `color` | No | Hex `#D6D6E2` / `0xD6D6E2`, or a named color like `gold`; defaults to the material's `color` |
 | `type` | No | `molten` (default, metal texture), `liquid` (liquid texture) or `stone` (stone texture); chooses the Tinkers' fluid texture family and block material |
 | `temperature` | No | Fluid temperature in Kelvin, default `1300` (vanilla lava); clamped to `0`–`100000` |
 | `luminosity` | No | Light level `0`–`15`, default `15` (vanilla lava) |
@@ -354,13 +350,9 @@ Register Tinkers' Construct fluids from JSON in `config/tinkersschema/fluids/*.j
 | `gaseous` | No | Whether the fluid is gaseous, default `false` |
 | `rarity` | No | Item rarity name: `common` (default), `uncommon`, `rare` or `epic` |
 | `block` | No | Default `true`: registers a placeable `tinkersschema:molten_<id>` block; `false` keeps the fluid in tanks and the smeltery without a world block |
-| `bucket` | No | Default `true`: allows filling Forge's universal bucket (enabled by Tinkers' Construct) with the fluid; `false` disables it |
+| `bucket` | No | Default `true`: allows filling Forge's universal bucket (enabled by Tinkers' Construct); `false` disables it |
 
-Fluid files load before material files, so a material can reference a custom fluid directly with `"fluid": "<id>"`. The material then handles the rest through the standard pipeline: its items melt into the fluid, ore dictionary ingot/nugget/block melting and casting are registered, and all tool parts can be cast from it. A custom fluid without a material still exists as a normal Forge fluid for the smeltery and other mods' recipes.
-
-Fluid blocks are rendered with Forge's own fluid model and Tinkers' Construct's own fluid textures, tinted with the configured color, so no models or textures need to be supplied. Names use the `fluid.tinkerschema.<id>.name` lang key, or the inline `name`.
-
-An identifier already registered as a fluid by another mod (or Tinkers' Construct) is skipped with a warning, as are invalid identifiers. With no fluid configs present, no fluid is registered, no fluid class is loaded and no event listener is attached.
+Fluid blocks are rendered with Forge's own fluid model and Tinkers' Construct's own grayscale fluid textures (MIT, referenced at runtime, never bundled), tinted with the configured color. With no inline fluid configured, no fluid class is loaded and no event listener is attached.
 
 ### Custom Parts
 

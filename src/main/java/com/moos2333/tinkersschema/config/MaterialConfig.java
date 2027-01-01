@@ -13,7 +13,7 @@ public final class MaterialConfig {
     private JsonElement name;
     private String color;
     private Map<String, JsonElement> items;
-    private String fluid;
+    private JsonElement fluid;
     private Stats stats;
     private List<String> traits;
     private Looks looks;
@@ -23,7 +23,7 @@ public final class MaterialConfig {
     public JsonElement getName() { return name; }
     public String getColor() { return color; }
     public Map<String, JsonElement> getItems() { return items; }
-    public String getFluid() { return fluid; }
+    public JsonElement getFluid() { return fluid; }
     public Stats getStats() { return stats; }
     public List<String> getTraits() { return traits; }
     public Looks getLooks() { return looks; }

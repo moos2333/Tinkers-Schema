@@ -52,6 +52,20 @@ public final class LocalizedText {
         return new LocalizedText(fallback, map, null);
     }
 
+    public LocalizedText withPrefix(String enPrefix, String zhPrefix) {
+        if (variants != null) {
+            Map<String, String> mapped = new LinkedHashMap<>();
+            for (Map.Entry<String, String> entry : variants.entrySet()) {
+                String code = entry.getKey();
+                mapped.put(code, (code.startsWith("zh") ? zhPrefix : enPrefix) + entry.getValue());
+            }
+            String fallback = mapped.get("en_us");
+            if (fallback == null) fallback = mapped.values().iterator().next();
+            return new LocalizedText(fallback, mapped, null);
+        }
+        return fallback != null ? new LocalizedText(enPrefix + fallback, null, null) : null;
+    }
+
     public String get() {
         if (key != null) return I18n.translateToLocal(key);
         if (variants == null || !FMLCommonHandler.instance().getEffectiveSide().isClient()) return fallback;

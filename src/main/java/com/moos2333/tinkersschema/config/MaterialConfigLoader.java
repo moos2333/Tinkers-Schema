@@ -3,8 +3,9 @@ package com.moos2333.tinkersschema.config;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
-import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.Tags;
+import com.moos2333.tinkersschema.TinkersSchema;
+import com.moos2333.tinkersschema.common.FluidBlocks;
 import com.moos2333.tinkersschema.compat.ConArmSupport;
 import com.moos2333.tinkersschema.config.MaterialConfig.Armor;
 import com.moos2333.tinkersschema.config.MaterialConfig.Bow;
@@ -16,7 +17,9 @@ import com.moos2333.tinkersschema.config.MaterialConfig.Head;
 import com.moos2333.tinkersschema.config.MaterialConfig.Shaft;
 import com.moos2333.tinkersschema.config.MaterialConfig.Stats;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.EnumRarity;
 import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import org.apache.logging.log4j.Logger;
 import slimeknights.tconstruct.library.TinkerRegistry;
 import slimeknights.tconstruct.library.materials.ArrowShaftMaterialStats;
@@ -60,6 +63,7 @@ public final class MaterialConfigLoader {
 
     private static List<DeferredItem> deferredItems;
     private static List<DeferredTrait> deferredTraits;
+    private static List<FluidBlocks.Entry> fluidBlocks;
 
     private MaterialConfigLoader() {
     }
@@ -72,6 +76,7 @@ public final class MaterialConfigLoader {
         }
         File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
         if (files == null) return;
+        fluidBlocks = null;
         Arrays.sort(files);
         for (File file : files) {
             String name = file.getName();
@@ -92,6 +97,10 @@ public final class MaterialConfigLoader {
             } catch (Exception e) {
                 logger.error("Failed to load: {}", name, e);
             }
+        }
+        if (fluidBlocks != null) {
+            FluidBlocks.install(fluidBlocks);
+            fluidBlocks = null;
         }
     }
 
@@ -156,13 +165,10 @@ public final class MaterialConfigLoader {
             return false;
         }
 
-        Fluid fluid = DynamicMaterial.resolveFluid(config.getFluid());
-        if (config.getFluid() != null && !config.getFluid().trim().isEmpty() && fluid == null) {
-            logger.warn("Unknown fluid '{}' in material '{}'", config.getFluid(), identifier);
-        }
-
         int color = DynamicMaterial.resolveColor(config.getColor());
-        Material material = new DynamicMaterial(identifier, color, LocalizedText.of(config.getName()));
+        LocalizedText materialName = LocalizedText.of(config.getName());
+        Material material = new DynamicMaterial(identifier, color, materialName);
+        Fluid fluid = resolveFluid(config.getFluid(), materialName, color, identifier, logger);
         if (config.getLooks() != null) {
             TinkersSchema.proxy.applyMaterialLooks(material, config.getLooks(), color);
         }
@@ -189,6 +195,76 @@ public final class MaterialConfigLoader {
         config.setId(identifier);
         TinkerRegistry.addMaterial(material);
         return true;
+    }
+
+    private static Fluid resolveFluid(JsonElement element, LocalizedText materialName, int color,
+                                      String identifier, Logger logger) {
+        if (element == null || element.isJsonNull()) return null;
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            String id = element.getAsString().trim();
+            if (id.isEmpty()) return null;
+            Fluid existing = DynamicMaterial.resolveFluid(id);
+            if (existing == null) logger.warn("Unknown fluid '{}' in material '{}'", id, identifier);
+            return existing;
+        }
+        if (!element.isJsonObject()) {
+            logger.warn("Invalid fluid config in material '{}'", identifier);
+            return null;
+        }
+        return InlineFluid.create(element, materialName, color, identifier, logger);
+    }
+
+    private static final class InlineFluid {
+
+        static Fluid create(JsonElement element, LocalizedText materialName, int color,
+                            String identifier, Logger logger) {
+            FluidConfig config = GsonHolder.INSTANCE.fromJson(element, FluidConfig.class);
+            if (config == null) return null;
+            if (FluidRegistry.getFluid(identifier) != null) {
+                logger.warn("Fluid '{}' is already registered; skipped inline fluid for material '{}'", identifier, identifier);
+                return null;
+            }
+            int fluidColor = config.getColor() == null ? color : DynamicMaterial.resolveColor(config.getColor());
+            String type = config.getType();
+            LocalizedText inline = LocalizedText.of(config.getName());
+            LocalizedText display = inline != null ? inline
+                    : (materialName != null ? materialName.withPrefix("Molten ", "熔融") : null);
+            DynamicFluid fluid = new DynamicFluid(identifier, fluidColor, type, display);
+            fluid.setUnlocalizedName(Tags.MOD_ID + "." + identifier);
+            fluid.setTemperature(config.getTemperature());
+            fluid.setLuminosity(config.getLuminosity());
+            fluid.setDensity(config.getDensity());
+            fluid.setViscosity(config.getViscosity());
+            fluid.setGaseous(config.isGaseous());
+            fluid.setRarity(rarity(config.getRarity(), logger, identifier));
+            if (!FluidRegistry.registerFluid(fluid)) {
+                logger.warn("Failed to register inline fluid '{}' for material '{}'", identifier, identifier);
+                return null;
+            }
+            if (config.hasBucket()) FluidRegistry.addBucketForFluid(fluid);
+            if (config.hasBlock()) {
+                if (fluidBlocks == null) fluidBlocks = new ArrayList<>();
+                fluidBlocks.add(new FluidBlocks.Entry(fluid, identifier, !"liquid".equals(type)));
+            }
+            logger.info("Loaded inline fluid '{}' for material '{}'", identifier, identifier);
+            return fluid;
+        }
+
+        private static EnumRarity rarity(String raw, Logger logger, String identifier) {
+            switch (raw) {
+                case "common":
+                    return EnumRarity.COMMON;
+                case "uncommon":
+                    return EnumRarity.UNCOMMON;
+                case "rare":
+                    return EnumRarity.RARE;
+                case "epic":
+                    return EnumRarity.EPIC;
+                default:
+                    logger.warn("Unknown rarity '{}' in fluid for material '{}'; using common", raw, identifier);
+                    return EnumRarity.COMMON;
+            }
+        }
     }
 
     private static boolean applyStats(Material material, Stats stats, Logger logger, String identifier) {
