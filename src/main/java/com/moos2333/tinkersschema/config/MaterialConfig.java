@@ -34,6 +34,7 @@ public final class MaterialConfig {
         private BowString bowstring;
         private Shaft shaft;
         private Fletching fletching;
+        private Armor armor;
 
         public Head getHead() { return head; }
         public Handle getHandle() { return handle; }
@@ -42,6 +43,47 @@ public final class MaterialConfig {
         public BowString getBowString() { return bowstring; }
         public Shaft getShaft() { return shaft; }
         public Fletching getFletching() { return fletching; }
+        public Armor getArmor() { return armor; }
+    }
+
+    public static final class Armor {
+        private ArmorCore core;
+        private ArmorPlates plates;
+        private ArmorTrim trim;
+
+        public ArmorCore getCore() { return core; }
+        public ArmorPlates getPlates() { return plates; }
+        public ArmorTrim getTrim() { return trim; }
+    }
+
+    public static final class ArmorCore {
+        private Float durability;
+        private Float defense;
+
+        public Float getDurability() { return finite(durability); }
+        public Float getDefense() { return finite(defense); }
+
+        public boolean isComplete() { return durability != null && defense != null; }
+    }
+
+    public static final class ArmorPlates {
+        private Float modifier;
+        private Float durability;
+        private Float toughness;
+
+        public Float getModifier() { return finite(modifier); }
+        public Float getDurability() { return finite(durability); }
+        public Float getToughness() { return finite(toughness); }
+
+        public boolean isComplete() { return modifier != null && durability != null && toughness != null; }
+    }
+
+    public static final class ArmorTrim {
+        private Float durability;
+
+        public Float getDurability() { return finite(durability); }
+
+        public boolean isComplete() { return durability != null; }
     }
 
     public static final class Head {

@@ -3,6 +3,8 @@ package com.moos2333.tinkersschema.config;
 import com.google.gson.Gson;
 import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.Tags;
+import com.moos2333.tinkersschema.compat.ConArmSupport;
+import com.moos2333.tinkersschema.config.MaterialConfig.Armor;
 import com.moos2333.tinkersschema.config.MaterialConfig.Bow;
 import com.moos2333.tinkersschema.config.MaterialConfig.BowString;
 import com.moos2333.tinkersschema.config.MaterialConfig.Extra;
@@ -228,6 +230,10 @@ public final class MaterialConfigLoader {
             any = true;
         } else if (fletching != null) {
             logger.warn("Incomplete fletching stats in material '{}'", identifier);
+        }
+        Armor armor = stats.getArmor();
+        if (armor != null) {
+            ConArmSupport.applyStats(material, armor, logger, identifier);
         }
         return any;
     }

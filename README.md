@@ -299,6 +299,8 @@ Item sources follow Tinkers' Construct's own value system. The keys are material
 
 A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material.
 
+With Construct's Armory (ConArm) installed, `stats.armor` adds armor stats for the material: `core` (`durability`, `defense`), `plates` (`modifier`, `durability`, `toughness`) and `trim` (`durability`), registered through ConArm's public API so its Armor Station and armor recipes accept the material like any built-in one. The three blocks are independent; each requires all of its fields. Without ConArm the block is ignored with a warning, and everything else works as usual.
+
 Names use the standard Tinkers' lang keys — `material.<id>.name` for the display name and `material.<id>.prefix` for the tool-name prefix; without a prefix key, tools read `<Material Name> <Tool Name>`.
 
 ### Custom Parts

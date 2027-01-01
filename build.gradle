@@ -155,6 +155,7 @@ dependencies {
     }
     implementation "curse.maven:mantle-74924:2713386"
     implementation "curse.maven:tinkers-construct-74072:2902483"
+    compileOnly "curse.maven:conarm-287683:3174535"
 }
 
 apply from: 'gradle/scripts/dependencies.gradle'
