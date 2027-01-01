@@ -25,8 +25,27 @@ public final class DynamicMaterial extends Material {
     }
 
     static ItemStack resolveItem(String itemId) {
-        Item item = Item.getByNameOrId(itemId);
-        return item != null ? new ItemStack(item, 1, 0) : null;
+        if (itemId == null) return null;
+        String id = itemId.trim();
+        int first = id.indexOf(':');
+        int second = first >= 0 ? id.indexOf(':', first + 1) : -1;
+        int meta = 0;
+        if (second >= 0) {
+            if (id.indexOf(':', second + 1) >= 0) return null;
+            try {
+                meta = Integer.parseInt(id.substring(second + 1));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+            if (meta < 0 || meta > 32767) return null;
+            id = id.substring(0, second);
+        }
+        try {
+            Item item = Item.getByNameOrId(id);
+            return item != null ? new ItemStack(item, 1, meta) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     static Fluid resolveFluid(String fluidId) {

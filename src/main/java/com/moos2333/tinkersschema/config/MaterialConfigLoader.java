@@ -1,6 +1,8 @@
 package com.moos2333.tinkersschema.config;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.Tags;
 import com.moos2333.tinkersschema.compat.ConArmSupport;
@@ -249,38 +251,44 @@ public final class MaterialConfigLoader {
         return any;
     }
 
-    private static boolean applyItems(Material material, Map<String, String> items, Fluid fluid,
+    private static boolean applyItems(Material material, Map<String, JsonElement> items, Fluid fluid,
                                       Logger logger, String identifier) {
         if (items == null || items.isEmpty()) return false;
         Set<String> suffixes = fluid != null ? new HashSet<>(2) : null;
         boolean any = false;
-        for (Map.Entry<String, String> entry : items.entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : items.entrySet()) {
             String key = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
             int form = formIndex(key);
             if (form < 0) {
                 logger.warn("Unknown item form '{}' in material '{}'", entry.getKey(), identifier);
                 continue;
             }
-            String value = entry.getValue();
-            if (value == null || value.trim().isEmpty()) continue;
-            value = value.trim();
+            List<String> values = itemSources(entry.getValue(), logger, key, identifier);
+            if (values.isEmpty()) continue;
             int formValue = FORM_VALUES[form];
-            if (value.indexOf(':') >= 0) {
-                deferItem(material, value, formValue, fluid, "ingot".equals(key));
+            boolean representative = "ingot".equals(key);
+            for (String raw : values) {
+                String value = raw.trim();
+                if (value.isEmpty()) continue;
+                if (value.indexOf(':') >= 0) {
+                    deferItem(material, value, formValue, fluid, representative);
+                    representative = false;
+                    any = true;
+                    continue;
+                }
+                String ore = key + value;
+                material.addItem(ore, 1, formValue);
                 any = true;
-                continue;
-            }
-            String ore = key + value;
-            material.addItem(ore, 1, formValue);
-            any = true;
-            if ("ingot".equals(key)) {
-                material.setRepresentativeItem(ore);
-            }
-            if (fluid != null) {
-                if (CASTING_SUFFIX_FORMS.contains(key)) {
-                    suffixes.add(value);
-                } else {
-                    TinkerRegistry.registerMelting(ore, fluid, formValue);
+                if (representative) {
+                    material.setRepresentativeItem(ore);
+                    representative = false;
+                }
+                if (fluid != null) {
+                    if (CASTING_SUFFIX_FORMS.contains(key)) {
+                        suffixes.add(value);
+                    } else {
+                        TinkerRegistry.registerMelting(ore, fluid, formValue);
+                    }
                 }
             }
         }
@@ -290,6 +298,27 @@ public final class MaterialConfigLoader {
             }
         }
         return any;
+    }
+
+    private static List<String> itemSources(JsonElement element, Logger logger, String key, String identifier) {
+        List<String> values = new ArrayList<>(1);
+        if (element == null || element.isJsonNull()) return values;
+        if (element.isJsonPrimitive()) {
+            JsonPrimitive primitive = element.getAsJsonPrimitive();
+            if (primitive.isString()) values.add(primitive.getAsString());
+            else logger.warn("Invalid item source in '{}' of material '{}'", key, identifier);
+        } else if (element.isJsonArray()) {
+            for (JsonElement item : element.getAsJsonArray()) {
+                if (item == null || !item.isJsonPrimitive() || !item.getAsJsonPrimitive().isString()) {
+                    logger.warn("Invalid item source in '{}' of material '{}'", key, identifier);
+                    continue;
+                }
+                values.add(item.getAsString());
+            }
+        } else {
+            logger.warn("Invalid item source in '{}' of material '{}'", key, identifier);
+        }
+        return values;
     }
 
     private static void deferTraits(Material material, List<String> traits) {

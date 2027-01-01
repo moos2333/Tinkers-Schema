@@ -292,7 +292,7 @@ Register Tinkers' Construct materials from JSON in `config/tinkersschema/materia
 | `id` | Array only | Material identifier; for a single material omitted, the file name (without `.json`) supplies it; lowercase letters, digits and underscores only |
 | `name` | No | Inline display name, same format as tool names; defaults to the `material.<id>.name` lang key |
 | `color` | No | Hex `#96542e` / `0x96542E`, or a named color like `gold`; defaults to white |
-| `items` | No | Form keys mapped to item sources, see below |
+| `items` | No | Form keys mapped to an item source or an array of sources, see below |
 | `fluid` | No | A fluid id (an existing fluid or a custom fluid from `fluids/`); makes the material castable and registers part casting and item melting |
 | `stats` | No | Stat blocks; each block requires all of its fields, an incomplete block is skipped with a warning |
 | `traits` | No | Trait identifiers applied as default traits; resolved after all mods load |
@@ -300,7 +300,7 @@ Register Tinkers' Construct materials from JSON in `config/tinkersschema/materia
 
 A single-material file may omit `id`, in which case the file name (without `.json`) becomes the material id; array entries must declare `id`. Identifiers accept lowercase letters, digits and underscores only (`[a-z0-9_]+`) and are not auto-rewritten, so an invalid file name is skipped with a warning.
 
-Item sources follow Tinkers' Construct's own value system. The keys are material forms — `ingot` (144), `nugget` (16), `block` (1296), `shard` (72), `fragment` (36), `gem` (666) — and the value is either an ore dictionary suffix (`blaze` → `ingotBlaze`, `nuggetBlaze`, …) or a full item ID (`minecraft:blaze_rod`). The `ingot` entry doubles as the representative item shown in GUIs. Items give the material part-builder crafting at the form's value; with a fluid, suffix items are melted and castable through the standard ore cycle, and full item IDs are melted into the fluid for their value in millibuckets.
+Item sources follow Tinkers' Construct's own value system. The keys are material forms — `ingot` (144), `nugget` (16), `block` (1296), `shard` (72), `fragment` (36), `gem` (666) — and each value is either a single source or an array of sources. A source is an ore dictionary suffix (`blaze` → `ingotBlaze`, `nuggetBlaze`, …), a full item ID (`minecraft:blaze_rod`), or a full item ID with metadata (`biomesoplenty:gem:1`, metadata `0`–`32767`). The first `ingot` source doubles as the representative item shown in GUIs. Items give the material part-builder crafting at the form's value; with a fluid, suffix items are melted and castable through the standard ore cycle, and full item IDs are melted into the fluid for their value in millibuckets.
 
 A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material. `handle.durability` and `extra.durability` may be negative to reduce total tool durability; `head.durability`, `harvestlevel` and `shaft.bonusammo` are clamped to non-negative values.
 
@@ -419,4 +419,4 @@ Keys are modifier identifiers; values are the overlay textures drawn on top of t
 
 ## License
 
-MIT (mod code). ForgeDevEnv template by CleanroomMC retains its own MIT license.
+MIT (mod code). ForgeDevEnv template by CleanroomMC retains its own MIT license. Custom fluids do not bundle any upstream assets: they reference Tinkers' Construct's grayscale fluid textures (MIT, by SlimeKnights) at runtime through its public API.
