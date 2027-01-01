@@ -17,7 +17,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
 import org.apache.logging.log4j.Logger;
 import slimeknights.tconstruct.library.TinkerRegistry;
-import slimeknights.tconstruct.library.Util;
 import slimeknights.tconstruct.library.materials.ArrowShaftMaterialStats;
 import slimeknights.tconstruct.library.materials.BowMaterialStats;
 import slimeknights.tconstruct.library.materials.BowStringMaterialStats;
@@ -40,12 +39,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class MaterialConfigLoader {
 
     private static final class GsonHolder {
         static final Gson INSTANCE = new Gson();
     }
+
+    private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9_]+");
 
     private static final String[] FORMS = {"ingot", "nugget", "block", "shard", "fragment", "gem"};
     private static final int[] FORM_VALUES = {
@@ -143,8 +145,12 @@ public final class MaterialConfigLoader {
     private static boolean register(MaterialConfig config, Logger logger, String name) {
         String id = config.getId();
         if (id == null || id.trim().isEmpty()) return false;
-        String identifier = Util.sanitizeLocalizationString(id.trim());
-        if (identifier == null || identifier.isEmpty() || TinkerRegistry.getMaterial(identifier) != Material.UNKNOWN) {
+        String identifier = id.trim();
+        if (!ID_PATTERN.matcher(identifier).matches()) {
+            logger.warn("Invalid material id '{}'; use lowercase letters, digits and underscores only", identifier);
+            return false;
+        }
+        if (TinkerRegistry.getMaterial(identifier) != Material.UNKNOWN) {
             return false;
         }
 
@@ -153,8 +159,11 @@ public final class MaterialConfigLoader {
             logger.warn("Unknown fluid '{}' in material '{}'", config.getFluid(), identifier);
         }
 
-        Material material = new DynamicMaterial(identifier, DynamicMaterial.resolveColor(config.getColor()),
-                LocalizedText.of(config.getName()));
+        int color = DynamicMaterial.resolveColor(config.getColor());
+        Material material = new DynamicMaterial(identifier, color, LocalizedText.of(config.getName()));
+        if (config.getLooks() != null) {
+            TinkersSchema.proxy.applyMaterialLooks(material, config.getLooks(), color);
+        }
 
         Stats stats = config.getStats();
         boolean hasStats = applyStats(material, stats, logger, identifier);

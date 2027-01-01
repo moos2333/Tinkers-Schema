@@ -37,7 +37,7 @@ public final class DynamicMaterial extends Material {
         return FluidRegistry.getFluid(name);
     }
 
-    static int resolveColor(String raw) {
+    public static int resolveColor(String raw) {
         if (raw == null) return DEFAULT;
         String value = raw.trim();
         if (value.isEmpty()) return DEFAULT;

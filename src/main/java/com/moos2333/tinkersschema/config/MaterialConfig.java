@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class MaterialConfig {
@@ -15,6 +16,7 @@ public final class MaterialConfig {
     private String fluid;
     private Stats stats;
     private List<String> traits;
+    private Looks looks;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -24,6 +26,7 @@ public final class MaterialConfig {
     public String getFluid() { return fluid; }
     public Stats getStats() { return stats; }
     public List<String> getTraits() { return traits; }
+    public Looks getLooks() { return looks; }
 
     public static final class Stats {
         private Head head;
@@ -86,6 +89,30 @@ public final class MaterialConfig {
         public boolean isComplete() { return getDurability() != null; }
     }
 
+    public static final class Looks {
+        private String type;
+        private String texture;
+        private String dark;
+        private String mid;
+        private String bright;
+        @SerializedName(value = "shininess", alternate = {"shinyness"})
+        private Float shininess;
+        private Float brightness;
+        private Float hueshift;
+
+        public String getType() {
+            return type == null || type.trim().isEmpty() ? "metal" : type.trim().toLowerCase(Locale.ROOT);
+        }
+
+        public String getTexture() { return texture; }
+        public String getDark() { return dark; }
+        public String getMid() { return mid; }
+        public String getBright() { return bright; }
+        public float getShininess() { return finiteOrZero(shininess); }
+        public float getBrightness() { return finiteOrZero(brightness); }
+        public float getHueshift() { return finiteOrZero(hueshift); }
+    }
+
     public static final class Head {
         private Integer durability;
         @SerializedName(value = "miningspeed", alternate = {"miningSpeed"})
@@ -110,7 +137,7 @@ public final class MaterialConfig {
         private Integer durability;
 
         public Float getModifier() { return finite(modifier); }
-        public Integer getDurability() { return clamp(durability); }
+        public Integer getDurability() { return clampSigned(durability); }
 
         public boolean isComplete() { return getModifier() != null && getDurability() != null; }
     }
@@ -118,7 +145,7 @@ public final class MaterialConfig {
     public static final class Extra {
         private Integer durability;
 
-        public Integer getDurability() { return clamp(durability); }
+        public Integer getDurability() { return clampSigned(durability); }
 
         public boolean isComplete() { return getDurability() != null; }
     }
@@ -173,8 +200,18 @@ public final class MaterialConfig {
                 : Integer.valueOf(Math.max(0, Math.min(value.intValue(), MAX_INT)));
     }
 
+    private static Integer clampSigned(Integer value) {
+        return value == null ? null
+                : Integer.valueOf(Math.max(-MAX_INT, Math.min(value.intValue(), MAX_INT)));
+    }
+
     private static Float finite(Float value) {
         if (value == null || !Float.isFinite(value.floatValue())) return null;
         return Float.valueOf(Math.max(-MAX_FLOAT, Math.min(value.floatValue(), MAX_FLOAT)));
+    }
+
+    private static float finiteOrZero(Float value) {
+        Float result = finite(value);
+        return result != null ? result.floatValue() : 0.0f;
     }
 }

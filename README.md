@@ -287,21 +287,40 @@ Register Tinkers' Construct materials from JSON in `config/tinkersschema/materia
 
 | Field | Required | Description |
 |---|---|---|
-| `id` | Array only | Material identifier; defaults to the file name |
+| `id` | Array only | Material identifier; for a single material omitted, the file name (without `.json`) supplies it; lowercase letters, digits and underscores only |
 | `name` | No | Inline display name, same format as tool names; defaults to the `material.<id>.name` lang key |
 | `color` | No | Hex `#96542e` / `0x96542E`, or a named color like `gold`; defaults to white |
 | `items` | No | Form keys mapped to item sources, see below |
 | `fluid` | No | An existing fluid id; makes the material castable and registers part casting and item melting |
 | `stats` | No | Stat blocks; each block requires all of its fields, an incomplete block is skipped with a warning |
 | `traits` | No | Trait identifiers applied as default traits; resolved after all mods load |
+| `looks` | No | Optional client-side renderer block (see below); omitted keeps the standard color tint |
+
+A single-material file may omit `id`, in which case the file name (without `.json`) becomes the material id; array entries must declare `id`. Identifiers accept lowercase letters, digits and underscores only (`[a-z0-9_]+`) and are not auto-rewritten, so an invalid file name is skipped with a warning.
 
 Item sources follow Tinkers' Construct's own value system. The keys are material forms — `ingot` (144), `nugget` (16), `block` (1296), `shard` (72), `fragment` (36), `gem` (666) — and the value is either an ore dictionary suffix (`blaze` → `ingotBlaze`, `nuggetBlaze`, …) or a full item ID (`minecraft:blaze_rod`). The `ingot` entry doubles as the representative item shown in GUIs. Items give the material part-builder crafting at the form's value; with a fluid, suffix items are melted and castable through the standard ore cycle, and full item IDs are melted into the fluid for their value in millibuckets.
 
-A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material.
+A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material. `handle.durability` and `extra.durability` may be negative to reduce total tool durability; `head.durability`, `harvestlevel` and `shaft.bonusammo` are clamped to non-negative values.
 
 With Construct's Armory (ConArm) installed, `stats.armor` adds armor stats for the material: `core` (`durability`, `defense`), `plates` (`modifier`, `durability`, `toughness`) and `trim` (`durability`), registered through ConArm's public API so its Armor Station and armor recipes accept the material like any built-in one. The three blocks are independent; each requires all of its fields. Without ConArm the block is ignored with a warning, and everything else works as usual.
 
 Names use the standard Tinkers' lang keys — `material.<id>.name` for the display name and `material.<id>.prefix` for the tool-name prefix; without a prefix key, tools read `<Material Name> <Tool Name>`.
+
+`looks` selects one of Tinkers' Construct's material renderers for the material's parts and book pages, applied on the client at startup; the server never loads or applies renderer classes. Its short form mirrors Pewter's `looks` and uses the material `color`:
+
+```json
+"looks": { "shininess": 0.25, "brightness": 0.25, "hueshift": -0.1 }
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `type` | No | `metal` (default), `metal_textured`, `multicolor`, `inverse_multicolor`, `block`; `colored` / `default` keep the standard tint |
+| `shininess` | No | Metal shininess, alias `shinyness`; defaults to `0` |
+| `brightness` / `hueshift` | No | Metal brightness and hue shift; default to `0` |
+| `texture` | Types `metal_textured` and `block` | Resource path such as `minecraft:blocks/netherrack`; the texture itself is player-managed |
+| `dark` / `mid` / `bright` | Types `multicolor` and `inverse_multicolor` | Color strings in the same format as `color` |
+
+A missing required field or unknown `type` logs a warning and leaves the default color tint in place.
 
 ### Custom Parts
 
