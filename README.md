@@ -308,7 +308,7 @@ Register Tinkers' Construct tool parts from JSON in `config/tinkersschema/parts/
 ```json
 {
   "name": { "en_us": "Cheap Handle", "zh_cn": "廉价手柄" },
-  "cost": 72
+  "cost": "0.5 ingot"
 }
 ```
 
@@ -316,7 +316,9 @@ Register Tinkers' Construct tool parts from JSON in `config/tinkersschema/parts/
 |---|---|---|
 | `id` | Array only | Part identifier; defaults to the file name; lowercase letters, digits, `_`, `.` and `-` |
 | `name` | No | Inline display name, same format as tool names; the material name is prefixed automatically (`Iron Cheap Handle`); defaults to the `item.tinkersschema.<id>.name` lang key |
-| `cost` | Yes | Material value consumed per part; also the fluid amount in millibuckets when casting the part (clamped to 65536) |
+| `cost` | Yes | Material value consumed per part; a raw number or a "count + unit" string; also the fluid amount in millibuckets when casting the part (clamped to 65536) |
+
+`cost` units: `nugget` 16 (1/9 ingot), `fragment` 36 (1/4), `shard` 72 (1/2), `ingot` 144, `gem` 666, `block` 1296. The count is optional and may be a decimal (`"0.5 ingot"` = 72, `"ingot"` = 144); the result must be exactly an integer or the part is skipped with a warning. Chinese aliases (粒/碎屑/碎片/锭/宝石/块) work the same way.
 
 Reference the part in a tool JSON as `"tinkersschema:<id>"` in the `parts` list. A part referenced by at least one registered tool receives its stencil automatically; parts referenced by no tool get none. Melting and casting recipes cover every material without extra configuration, because the recipes are generated after all mods register their parts.
 

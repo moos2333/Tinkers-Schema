@@ -38,7 +38,7 @@ public final class PartRegister {
                     TinkersSchema.LOGGER.warn("Skipped part '{}': item id is already registered", config.getId());
                     continue;
                 }
-                DynamicPart part = new DynamicPart(config.getCost(), LocalizedText.of(config.getName()));
+                DynamicPart part = new DynamicPart(config.getCostValue(), LocalizedText.of(config.getName()));
                 part.setRegistryName(location);
                 part.setCreativeTab(TinkerRegistry.tabParts);
                 event.getRegistry().register(part);

@@ -6,11 +6,13 @@ public final class PartConfig {
 
     private String id;
     private JsonElement name;
-    private Integer cost;
+    private JsonElement cost;
+    private int costValue;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public JsonElement getName() { return name; }
-    public Integer getCost() { return cost; }
-    public void setCost(Integer cost) { this.cost = cost; }
+    public JsonElement getCost() { return cost; }
+    public int getCostValue() { return costValue; }
+    void setCostValue(int value) { this.costValue = value; }
 }
