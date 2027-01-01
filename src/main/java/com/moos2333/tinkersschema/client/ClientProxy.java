@@ -6,6 +6,8 @@ import com.moos2333.tinkersschema.config.MaterialConfig.Looks;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import com.moos2333.tinkersschema.tools.DynamicTool;
 import com.moos2333.tinkersschema.tools.DynamicToolRegister;
+import net.minecraft.block.Block;
+import net.minecraftforge.fluids.Fluid;
 import slimeknights.mantle.client.book.repository.FileRepository;
 import slimeknights.tconstruct.library.TinkerRegistryClient;
 import slimeknights.tconstruct.library.book.TinkerBook;
@@ -54,6 +56,11 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void applyMaterialLooks(Material material, Looks looks, int color) {
         MaterialLooks.apply(material, looks, color);
+    }
+
+    @Override
+    public void applyFluidBlock(Block block, String id, Fluid fluid) {
+        FluidModels.register(block, id, fluid);
     }
 
     @Override
