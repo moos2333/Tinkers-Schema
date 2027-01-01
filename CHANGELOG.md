@@ -1,12 +1,9 @@
 # Changelog
 
-## 0.9.0
+## 0.8.6
 
 - Added custom materials: `config/tinkersschema/materials/*.json` registers a Tinkers' Construct material by binding items and fluids that already exist, with no new content added. Item sources use the standard material forms `ingot`, `nugget`, `block`, `shard`, `fragment` and `gem` at their usual values, given as an ore dictionary suffix or a full item ID; the `ingot` entry doubles as the representative item. A material with items is craftable, one with a fluid is castable and its items melt into that fluid, and both routes work together. Full item IDs and trait references resolve after all mods load, so mod load order never matters.
 - Materials support the full stat set (`head`, `handle`, `extra`, `bow`, `bowstring`, `shaft`, `fletching`), default traits, hex or named colors, and inline display names with `material.<id>.name` / `material.<id>.prefix` as the lang-key fallback.
-
-## 0.8.6
-
 - Tool JSONs accept an optional `desc` in the same format as trait text: a plain string, a map of language codes, or a `@<lang key>` reference, with `\\n` line breaks and immediate language switching. Omitted descriptions keep using the standard `item.<namespace>.<id>.desc` lang key.
 
 ## 0.8.5
