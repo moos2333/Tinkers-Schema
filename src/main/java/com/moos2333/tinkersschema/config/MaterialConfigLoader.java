@@ -256,14 +256,14 @@ public final class MaterialConfigLoader {
             String ore = key + value;
             material.addItem(ore, 1, formValue);
             any = true;
+            if ("ingot".equals(key)) {
+                material.setRepresentativeItem(ore);
+            }
             if (fluid != null) {
                 if (CASTING_SUFFIX_FORMS.contains(key)) {
                     suffixes.add(value);
                 } else {
                     TinkerRegistry.registerMelting(ore, fluid, formValue);
-                }
-                if ("ingot".equals(key)) {
-                    material.setRepresentativeItem(ore);
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.moos2333.tinkersschema;
 
 import com.moos2333.tinkersschema.common.CommonProxy;
 import com.moos2333.tinkersschema.config.MaterialConfigLoader;
+import com.moos2333.tinkersschema.config.PartConfigLoader;
 import com.moos2333.tinkersschema.config.ToolConfigLoader;
 import com.moos2333.tinkersschema.config.TraitConfigLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -36,6 +37,7 @@ public class TinkersSchema {
         TraitConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         ToolConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         MaterialConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
+        PartConfigLoader.load(event.getModConfigurationDirectory(), LOGGER);
         proxy.loadResources(event.getModConfigurationDirectory());
     }
 

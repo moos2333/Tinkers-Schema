@@ -39,9 +39,12 @@ Tinkers' Schema is a data-driven registration framework for **Tinkers' Construct
 │       │   └── <trait_name>.json
 │       ├── materials/
 │       │   └── <material_name>.json
+│       ├── parts/
+│       │   └── <part_name>.json
 │       └── resources/
 │           ├── lang/
 │           ├── models/item/tools/
+│           ├── models/item/parts/
 │           └── textures/items/tools/
 └── resources/
     └── tinkersschema/            (Resource Loader, optional)
@@ -298,6 +301,27 @@ A material with `items` and no `fluid` is craftable (part builder); a material w
 
 Names use the standard Tinkers' lang keys — `material.<id>.name` for the display name and `material.<id>.prefix` for the tool-name prefix; without a prefix key, tools read `<Material Name> <Tool Name>`.
 
+### Custom Parts
+
+Register Tinkers' Construct tool parts from JSON in `config/tinkersschema/parts/*.json`. A part defines only its identity — `cost` and an optional inline display name — and its "type" (head, handle, bow limb, …) emerges from the tool JSONs that reference it, exactly like built-in parts. One part per file with the file name supplying the id, or a JSON array where each entry declares `id`.
+
+```json
+{
+  "name": { "en_us": "Cheap Handle", "zh_cn": "廉价手柄" },
+  "cost": 72
+}
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | Array only | Part identifier; defaults to the file name; lowercase letters, digits, `_`, `.` and `-` |
+| `name` | No | Inline display name, same format as tool names; the material name is prefixed automatically (`Iron Cheap Handle`); defaults to the `item.tinkersschema.<id>.name` lang key |
+| `cost` | Yes | Material value consumed per part; also the fluid amount in millibuckets when casting the part (clamped to 65536) |
+
+Reference the part in a tool JSON as `"tinkersschema:<id>"` in the `parts` list. A part referenced by at least one registered tool receives its stencil automatically; parts referenced by no tool get none. Melting and casting recipes cover every material without extra configuration, because the recipes are generated after all mods register their parts.
+
+All resources are player-managed: place the part model at `models/item/parts/<id>.tmat.json` (and its texture) in the config resources folder. A missing model is reported and skipped; the part still works, it just renders without a model.
+
 ## Assets
 
 Paths below are relative to a namespace root. The client mounts `config/tinkersschema/resources/` directly under the `tinkersschema` namespace, so files go in `config/tinkersschema/resources/models/...`, `config/tinkersschema/resources/lang/...`, and so on. The older `config/tinkersschema/resources/assets/<namespace>/` layout still works (and is needed for custom namespaces), as do normal resource packs and Resource Loader's `resources/<namespace>/` layout. A tool whose `id` specifies another namespace, such as `mymod:pickaxe_axe`, reads from `assets/mymod/` or a resource pack.
@@ -308,8 +332,9 @@ The folder is mounted when the game starts, and it is optional: without it the m
 |---|---|
 | `models/item/tools/<tool_name>.tcon.json` | Layered tool model |
 | `models/item/tools/<tool_name>.mod.json` | Modifier overlay map (optional) |
+| `models/item/parts/<part_id>.tmat.json` | Part item model |
 | `textures/items/tools/<tool_name>/<layer>.png` | Grayscale layer textures (16×16) |
-| `lang/<locale>.lang` | Tool name and description |
+| `lang/<locale>.lang` | Tool, part and material names |
 
 Textures are grayscale; Tinkers' Construct applies material colors at render time.
 
@@ -330,7 +355,6 @@ Keys are modifier identifiers; values are the overlay textures drawn on top of t
 
 ## Roadmap
 
-- **Next**: Custom tool parts registerable from JSON; currently only vanilla Tinkers' parts can be used
 - Armor is not planned: Tinkers' Construct has no armor system on 1.12.2
 
 ## License

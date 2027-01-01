@@ -4,7 +4,9 @@ import com.moos2333.tinkersschema.Tags;
 import com.moos2333.tinkersschema.TinkersSchema;
 import com.moos2333.tinkersschema.config.ToolConfig;
 import com.moos2333.tinkersschema.config.ToolConfigLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -17,6 +19,7 @@ import slimeknights.tconstruct.library.tools.ToolCore;
 import slimeknights.tconstruct.library.tools.ranged.IAmmo;
 import slimeknights.tconstruct.tools.ranged.TinkerRangedWeapons;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,6 +36,7 @@ public final class DynamicToolRegister {
 
     @SubscribeEvent
     public static void registerItems(RegistryEvent.Register<Item> event) {
+        PartRegister.registerParts(event);
         List<ToolConfig> configs = ToolConfigLoader.getConfigs();
         if (configs.isEmpty()) return;
         for (ToolConfig config : configs) {
@@ -53,6 +57,7 @@ public final class DynamicToolRegister {
                 TinkersSchema.LOGGER.error("Failed to register tool '{}'", config.getId(), e);
             }
         }
+        PartRegister.registerStencils();
         defaultAmmo = null;
         ToolConfigLoader.clear();
     }
@@ -79,9 +84,28 @@ public final class DynamicToolRegister {
     @SideOnly(Side.CLIENT)
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
+        for (DynamicPart part : PartRegister.getParts()) {
+            if (hasPartModel(part)) {
+                ModelRegisterUtil.registerPartModel(part);
+            } else {
+                TinkersSchema.LOGGER.warn("No item model for part '{}'; place models/item/parts/{}.tmat.json in the config resources folder",
+                        part.getRegistryName(), part.getRegistryName().getPath());
+            }
+        }
         if (DYNAMIC_TOOLS.isEmpty()) return;
         for (ToolCore tool : DYNAMIC_TOOLS) {
             ModelRegisterUtil.registerToolModel(tool);
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static boolean hasPartModel(DynamicPart part) {
+        try {
+            Minecraft.getMinecraft().getResourceManager()
+                    .getResource(new ResourceLocation(Tags.MOD_ID, "models/item/parts/" + part.getRegistryName().getPath() + ".tmat.json"));
+            return true;
+        } catch (IOException e) {
+            return false;
         }
     }
 }
