@@ -99,11 +99,14 @@ public final class MaterialConfig {
         private Float shininess;
         private Float brightness;
         private Float hueshift;
+        @SerializedName(value = "suffix", alternate = {"variant"})
+        private String suffix;
 
         public String getType() {
             return type == null || type.trim().isEmpty() ? "metal" : type.trim().toLowerCase(Locale.ROOT);
         }
 
+        public String getSuffix() { return suffix == null ? "" : suffix.trim().toLowerCase(Locale.ROOT); }
         public String getTexture() { return texture; }
         public String getDark() { return dark; }
         public String getMid() { return mid; }

@@ -321,6 +321,9 @@ Names use the standard Tinkers' lang keys — `material.<id>.name` for the displ
 | `brightness` / `hueshift` | No | Metal brightness and hue shift; default to `0` |
 | `texture` | Types `metal_textured` and `block` | Resource path such as `minecraft:blocks/netherrack`; the texture itself is player-managed |
 | `dark` / `mid` / `bright` | Types `multicolor` and `inverse_multicolor` | Color strings in the same format as `color` |
+| `suffix` | No | Part texture variant suffix, alias `variant`, lowercase letters, digits and underscores only; uses Tinkers' `_<suffix>` part textures such as `contrast` (flint/obsidian) or `bone_base` (bone) |
+
+For example, `"looks": { "type": "colored", "suffix": "contrast" }` gives the flint-style high-contrast part texture, and `"looks": { "type": "colored", "suffix": "bone_base" }` gives the bone-style part texture. The suffix works with every renderer type and is applied through Tinkers' public `MaterialRenderInfo.setTextureSuffix`; a missing variant texture falls back to the standard part texture. Tinkers' own resource reload resets material render info, so a client reload listener re-applies `looks` (only installed when at least one material uses `looks`).
 
 A missing required field or unknown `type` logs a warning and leaves the default color tint in place.
 

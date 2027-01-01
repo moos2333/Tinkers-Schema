@@ -27,6 +27,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void loadResources(File configDir) {
         ConfigResources.mount(configDir);
+        MaterialLooks.installReloadListener();
     }
 
     @Override
