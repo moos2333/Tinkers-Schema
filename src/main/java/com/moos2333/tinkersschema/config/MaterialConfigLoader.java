@@ -131,6 +131,14 @@ public final class MaterialConfigLoader {
                 deferred.material.addItem(stack, 1, deferred.value);
                 if (deferred.fluid != null) {
                     TinkerRegistry.registerMelting(stack, deferred.fluid, deferred.value);
+                    if ("block".equals(deferred.form)) {
+                        TinkerRegistry.registerBasinCasting(stack, ItemStack.EMPTY, deferred.fluid, deferred.value);
+                    } else {
+                        ItemStack cast = castForForm(deferred.form);
+                        if (cast != null) {
+                            TinkerRegistry.registerTableCasting(stack, cast, deferred.fluid, deferred.value);
+                        }
+                    }
                 }
                 if (deferred.representative) {
                     deferred.material.setRepresentativeItem(stack);
@@ -145,6 +153,12 @@ public final class MaterialConfigLoader {
         if (trait != null) return trait;
         IModifier modifier = TinkerRegistry.getModifier(id);
         return modifier instanceof ITrait ? (ITrait) modifier : null;
+    }
+
+    private static ItemStack castForForm(String form) {
+        if ("ingot".equals(form)) return TinkerSmeltery.castIngot;
+        if ("nugget".equals(form)) return TinkerSmeltery.castNugget;
+        return null;
     }
 
     private static void loadOne(MaterialConfig config, Logger logger, String name, String fallbackId) {
@@ -383,7 +397,7 @@ public final class MaterialConfigLoader {
                 String value = raw.trim();
                 if (value.isEmpty()) continue;
                 if (value.indexOf(':') >= 0) {
-                    deferItem(material, value, formValue, fluid, representative);
+                    deferItem(material, value, formValue, fluid, representative, key);
                     representative = false;
                     any = true;
                     continue;
@@ -471,9 +485,9 @@ public final class MaterialConfigLoader {
         deferredTraits.add(new DeferredTrait(material, traitId.trim(), null));
     }
 
-    private static void deferItem(Material material, String itemId, int value, Fluid fluid, boolean representative) {
+    private static void deferItem(Material material, String itemId, int value, Fluid fluid, boolean representative, String form) {
         if (deferredItems == null) deferredItems = new ArrayList<>();
-        deferredItems.add(new DeferredItem(material, itemId, value, fluid, representative));
+        deferredItems.add(new DeferredItem(material, itemId, value, fluid, representative, form));
     }
 
     private static int formIndex(String key) {
@@ -489,13 +503,15 @@ public final class MaterialConfigLoader {
         final int value;
         final Fluid fluid;
         final boolean representative;
+        final String form;
 
-        DeferredItem(Material material, String itemId, int value, Fluid fluid, boolean representative) {
+        DeferredItem(Material material, String itemId, int value, Fluid fluid, boolean representative, String form) {
             this.material = material;
             this.itemId = itemId;
             this.value = value;
             this.fluid = fluid;
             this.representative = representative;
+            this.form = form;
         }
     }
 
