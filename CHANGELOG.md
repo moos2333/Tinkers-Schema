@@ -2,6 +2,7 @@
 
 ## 0.9.0
 
+- Material `traits` accepts an object form keyed by part name (`head`, `handle`, `extra`, `bow`, `bowstring`, `shaft`, `fletching`, `core`, `plates`, `trim`) to bind traits to specific parts via `Material.addTrait(trait, stats)`; the flat array form still binds to every part as before.
 - Inline fluid display names derive through a per-language template: the new optional `fluid.prefix` accepts a single template (`"Molten %s"`) or a language map (`{"en_us": "Molten %s", "zh_cn": "熔融%s"}`) applied to the material inline name, with `%s` as the placeholder and missing languages falling back to the defaults. The defaults now follow `type`: `molten` and `stone` use `Molten %s` / `熔融%s`, `liquid` keeps the bare material name.
 - Materials accept an optional `craftable` flag: `false` keeps items as melting sources and the representative item while closing the part builder (castable-only, matching Pewter's craftable=false behavior), `true` opens the part builder even without items; omitted, items decide as before.
 - Material `looks` supports a `suffix` (alias `variant`) for Tinkers' part texture variants — e.g. `contrast` (flint/obsidian) and `bone_base` (bone) — via `MaterialRenderInfo.setTextureSuffix`; a client reload listener re-applies `looks` after Tinkers' resource reload, installed only when `looks` is used.

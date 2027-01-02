@@ -110,7 +110,11 @@ public final class MaterialConfigLoader {
             for (DeferredTrait deferred : deferredTraits) {
                 ITrait trait = resolveTrait(deferred.traitId);
                 if (trait != null) {
-                    deferred.material.addTrait(trait);
+                    if (deferred.statPart != null) {
+                        deferred.material.addTrait(trait, deferred.statPart);
+                    } else {
+                        deferred.material.addTrait(trait);
+                    }
                 } else {
                     TinkersSchema.LOGGER.warn("Unknown trait '{}' in material '{}'", deferred.traitId, deferred.material.identifier);
                 }
@@ -429,13 +433,41 @@ public final class MaterialConfigLoader {
         return values;
     }
 
-    private static void deferTraits(Material material, List<String> traits) {
-        if (traits == null) return;
-        for (String traitId : traits) {
-            if (traitId == null || traitId.trim().isEmpty()) continue;
-            if (deferredTraits == null) deferredTraits = new ArrayList<>();
-            deferredTraits.add(new DeferredTrait(material, traitId.trim()));
+    private static void deferTraits(Material material, JsonElement traits) {
+        if (traits == null || traits.isJsonNull()) return;
+        if (traits.isJsonArray()) {
+            for (JsonElement entry : traits.getAsJsonArray()) {
+                deferFlatTrait(material, entry);
+            }
+            return;
         }
+        if (traits.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : traits.getAsJsonObject().entrySet()) {
+                String part = entry.getKey();
+                if (part == null || part.trim().isEmpty()) continue;
+                if (!entry.getValue().isJsonArray()) {
+                    TinkersSchema.LOGGER.warn("Trait part '{}' in material '{}' must be an array of trait ids", part, material.identifier);
+                    continue;
+                }
+                for (JsonElement trait : entry.getValue().getAsJsonArray()) {
+                    if (trait == null || trait.isJsonNull() || !trait.isJsonPrimitive()) continue;
+                    String traitId = trait.getAsString();
+                    if (traitId.trim().isEmpty()) continue;
+                    if (deferredTraits == null) deferredTraits = new ArrayList<>();
+                    deferredTraits.add(new DeferredTrait(material, traitId.trim(), part.trim()));
+                }
+            }
+            return;
+        }
+        TinkersSchema.LOGGER.warn("Invalid traits block in material '{}'; use an array or an object of part name to trait id array", material.identifier);
+    }
+
+    private static void deferFlatTrait(Material material, JsonElement entry) {
+        if (entry == null || entry.isJsonNull() || !entry.isJsonPrimitive()) return;
+        String traitId = entry.getAsString();
+        if (traitId.trim().isEmpty()) return;
+        if (deferredTraits == null) deferredTraits = new ArrayList<>();
+        deferredTraits.add(new DeferredTrait(material, traitId.trim(), null));
     }
 
     private static void deferItem(Material material, String itemId, int value, Fluid fluid, boolean representative) {
@@ -469,10 +501,12 @@ public final class MaterialConfigLoader {
     private static final class DeferredTrait {
         final Material material;
         final String traitId;
+        final String statPart;
 
-        DeferredTrait(Material material, String traitId) {
+        DeferredTrait(Material material, String traitId, String statPart) {
             this.material = material;
             this.traitId = traitId;
+            this.statPart = statPart;
         }
     }
 }

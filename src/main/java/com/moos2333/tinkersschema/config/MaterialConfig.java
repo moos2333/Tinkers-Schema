@@ -3,7 +3,6 @@ package com.moos2333.tinkersschema.config;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -16,7 +15,7 @@ public final class MaterialConfig {
     private JsonElement fluid;
     private Boolean craftable;
     private Stats stats;
-    private List<String> traits;
+    private JsonElement traits;
     private Looks looks;
 
     public String getId() { return id; }
@@ -27,7 +26,7 @@ public final class MaterialConfig {
     public JsonElement getFluid() { return fluid; }
     public Boolean getCraftableOverride() { return craftable; }
     public Stats getStats() { return stats; }
-    public List<String> getTraits() { return traits; }
+    public JsonElement getTraits() { return traits; }
     public Looks getLooks() { return looks; }
 
     public static final class Stats {
