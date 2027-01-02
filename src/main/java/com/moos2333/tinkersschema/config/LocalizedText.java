@@ -52,18 +52,34 @@ public final class LocalizedText {
         return new LocalizedText(fallback, map, null);
     }
 
-    public LocalizedText withPrefix(String enPrefix, String zhPrefix) {
+    public LocalizedText withFormat(Map<String, String> formats, String enDefault, String zhDefault) {
         if (variants != null) {
             Map<String, String> mapped = new LinkedHashMap<>();
             for (Map.Entry<String, String> entry : variants.entrySet()) {
                 String code = entry.getKey();
-                mapped.put(code, (code.startsWith("zh") ? zhPrefix : enPrefix) + entry.getValue());
+                String template = pick(formats, code);
+                mapped.put(code, format(entry.getValue(), template,
+                        template == null && code.startsWith("zh") ? zhDefault : enDefault));
             }
             String fallback = mapped.get("en_us");
             if (fallback == null) fallback = mapped.values().iterator().next();
             return new LocalizedText(fallback, mapped, null);
         }
-        return fallback != null ? new LocalizedText(enPrefix + fallback, null, null) : null;
+        return fallback != null
+                ? new LocalizedText(format(fallback, pick(formats, null), enDefault), null, null) : null;
+    }
+
+    private static String pick(Map<String, String> formats, String code) {
+        if (formats == null) return null;
+        String wildcard = formats.get("*");
+        return code != null && formats.containsKey(code) ? formats.get(code) : wildcard;
+    }
+
+    private static String format(String name, String template, String defaultTemplate) {
+        String pattern = template != null && !template.trim().isEmpty() ? template.trim() : defaultTemplate;
+        if (pattern == null || pattern.isEmpty()) return name;
+        int index = pattern.indexOf("%s");
+        return index >= 0 ? pattern.substring(0, index) + name + pattern.substring(index + 2) : pattern + name;
     }
 
     public String get() {

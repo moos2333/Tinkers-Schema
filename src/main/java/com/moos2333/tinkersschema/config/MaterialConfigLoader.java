@@ -42,6 +42,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -186,7 +187,9 @@ public final class MaterialConfigLoader {
             material.setCastable(true);
             TinkerSmeltery.registerToolpartMeltingCasting(material);
         }
-        if (hasItems) {
+        Boolean override = config.getCraftableOverride();
+        boolean craftable = Boolean.TRUE.equals(override) || (hasItems && !Boolean.FALSE.equals(override));
+        if (craftable) {
             material.setCraftable(true);
         }
 
@@ -228,7 +231,9 @@ public final class MaterialConfigLoader {
             String type = config.getType();
             LocalizedText inline = LocalizedText.of(config.getName());
             LocalizedText display = inline != null ? inline
-                    : (materialName != null ? materialName.withPrefix("Molten ", "熔融") : null);
+                    : (materialName != null ? materialName.withFormat(parsePrefix(config.getPrefix(), logger, identifier),
+                            "liquid".equals(type) ? "%s" : "Molten %s",
+                            "liquid".equals(type) ? "%s" : "熔融%s") : null);
             DynamicFluid fluid = new DynamicFluid(identifier, fluidColor, type, display);
             fluid.setUnlocalizedName(Tags.MOD_ID + "." + identifier);
             fluid.setTemperature(config.getTemperature());
@@ -248,6 +253,33 @@ public final class MaterialConfigLoader {
             }
             logger.info("Loaded inline fluid '{}' for material '{}'", identifier, identifier);
             return fluid;
+        }
+
+        private static Map<String, String> parsePrefix(JsonElement element, Logger logger, String identifier) {
+            if (element == null || element.isJsonNull()) return null;
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+                String raw = element.getAsString();
+                if (raw == null || raw.trim().isEmpty()) return null;
+                Map<String, String> single = new LinkedHashMap<>(1);
+                single.put("*", raw.trim());
+                return single;
+            }
+            if (!element.isJsonObject()) {
+                logger.warn("Invalid prefix format for fluid '{}'; ignoring", identifier);
+                return null;
+            }
+            Map<String, String> formats = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                JsonElement value = entry.getValue();
+                if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+                    logger.warn("Non-string prefix format '{}' for fluid '{}'; ignoring", entry.getKey(), identifier);
+                    continue;
+                }
+                String text = value.getAsString().trim();
+                String code = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
+                if (!text.isEmpty() && !code.isEmpty()) formats.put(code, text);
+            }
+            return formats.isEmpty() ? null : formats;
         }
 
         private static EnumRarity rarity(String raw, Logger logger, String identifier) {

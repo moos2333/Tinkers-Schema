@@ -7,6 +7,7 @@ import java.util.Locale;
 public final class FluidConfig {
 
     private JsonElement name;
+    private JsonElement prefix;
     private String color;
     private String type;
     private Integer temperature;
@@ -19,6 +20,7 @@ public final class FluidConfig {
     private Boolean bucket;
 
     public JsonElement getName() { return name; }
+    public JsonElement getPrefix() { return prefix; }
     public String getColor() { return color; }
 
     public String getType() {

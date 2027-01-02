@@ -14,6 +14,7 @@ public final class MaterialConfig {
     private String color;
     private Map<String, JsonElement> items;
     private JsonElement fluid;
+    private Boolean craftable;
     private Stats stats;
     private List<String> traits;
     private Looks looks;
@@ -24,6 +25,7 @@ public final class MaterialConfig {
     public String getColor() { return color; }
     public Map<String, JsonElement> getItems() { return items; }
     public JsonElement getFluid() { return fluid; }
+    public Boolean getCraftableOverride() { return craftable; }
     public Stats getStats() { return stats; }
     public List<String> getTraits() { return traits; }
     public Looks getLooks() { return looks; }

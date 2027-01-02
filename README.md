@@ -292,6 +292,7 @@ Register Tinkers' Construct materials from JSON in `config/tinkersschema/materia
 | `color` | No | Hex `#96542e` / `0x96542E`, or a named color like `gold`; defaults to white |
 | `items` | No | Form keys mapped to an item source or an array of sources, see below |
 | `fluid` | No | A fluid id string to reference an existing fluid, or an object to create a fluid for this material; makes the material castable and registers part casting and item melting |
+| `craftable` | No | Overrides the automatic part-builder decision: `false` keeps items as melting sources but closes the part builder, `true` opens it even without items; omitted, items decide |
 | `stats` | No | Stat blocks; each block requires all of its fields, an incomplete block is skipped with a warning |
 | `traits` | No | Trait identifiers applied as default traits; resolved after all mods load |
 | `looks` | No | Optional client-side renderer block (see below); omitted keeps the standard color tint |
@@ -300,7 +301,7 @@ A single-material file may omit `id`, in which case the file name (without `.jso
 
 Item sources follow Tinkers' Construct's own value system. The keys are material forms — `ingot` (144), `nugget` (16), `block` (1296), `shard` (72), `fragment` (36), `gem` (666) — and each value is either a single source or an array of sources. A source is an ore dictionary suffix (`blaze` → `ingotBlaze`, `nuggetBlaze`, …), a full item ID (`minecraft:blaze_rod`), or a full item ID with metadata (`biomesoplenty:gem:1`, metadata `0`–`32767`). The first `ingot` source doubles as the representative item shown in GUIs. Items give the material part-builder crafting at the form's value; with a fluid, suffix items are melted and castable through the standard ore cycle, and full item IDs are melted into the fluid for their value in millibuckets.
 
-A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. Without `stats` the material registers with a warning, since no tool part can use a statless material. `handle.durability` and `extra.durability` may be negative to reduce total tool durability; `head.durability`, `harvestlevel` and `shaft.bonusammo` are clamped to non-negative values.
+A material with `items` and no `fluid` is craftable (part builder); a material with a `fluid` is castable (casting table); with both, both routes work. The optional `craftable` flag overrides this: `false` keeps items as melting sources and the representative item while closing the part builder (a castable-only material), and `true` opens it even without items. Without `stats` the material registers with a warning, since no tool part can use a statless material. `handle.durability` and `extra.durability` may be negative to reduce total tool durability; `head.durability`, `harvestlevel` and `shaft.bonusammo` are clamped to non-negative values.
 
 With Construct's Armory (ConArm) installed, `stats.armor` adds armor stats for the material: `core` (`durability`, `defense`), `plates` (`modifier`, `durability`, `toughness`) and `trim` (`durability`), registered through ConArm's public API so its Armor Station and armor recipes accept the material like any built-in one. The three blocks are independent; each requires all of its fields. Without ConArm the block is ignored with a warning, and everything else works as usual.
 
@@ -327,7 +328,7 @@ A missing required field or unknown `type` logs a warning and leaves the default
 
 #### Inline Fluid
 
-Set `fluid` to an object to create a dedicated molten fluid for this material; the fluid id is the material id. `{}` is enough for the typical case: it inherits the material's `color`, derives its display name from the material's inline `name` (`Iron` → `Molten Iron`, `铁` → `熔融铁`), defaults to vanilla lava's physical properties, and registers a placeable `tinkersschema:molten_<id>` block and universal bucket support. An id already registered by another mod is skipped with a warning.
+Set `fluid` to an object to create a dedicated molten fluid for this material; the fluid id is the material id. `{}` is enough for the typical case: it inherits the material's `color`, derives its display name from the material's inline `name` with a per-language template (`Iron` → `Molten Iron`, `铁` → `熔融铁`), defaults to vanilla lava's physical properties, and registers a placeable `tinkersschema:molten_<id>` block and universal bucket support. An id already registered by another mod is skipped with a warning.
 
 ```json
 {
@@ -340,9 +341,10 @@ Set `fluid` to an object to create a dedicated molten fluid for this material; t
 
 | Field | Required | Description |
 |---|---|---|
-| `name` | No | Inline display name for the fluid and its block; defaults to `Molten <Material Name>` / `熔融<材料名>` when the material has an inline `name`, otherwise `fluid.tinkersschema.<id>.name` |
+| `name` | No | Inline display name for the fluid and its block; when the material has an inline `name`, defaults to the derived name from `prefix` (see below), otherwise `fluid.tinkersschema.<id>.name` |
+| `prefix` | No | Display-name template applied to the material's inline `name`; `%s` is the placeholder. Either a single template for all languages (`"Molten %s"`) or a language map (`{"en_us": "Molten %s", "zh_cn": "熔融%s"}`); languages without an entry fall back to the defaults below. Omitting `prefix` uses the defaults directly |
 | `color` | No | Hex `#D6D6E2` / `0xD6D6E2`, or a named color like `gold`; defaults to the material's `color` |
-| `type` | No | `molten` (default, metal texture), `liquid` (liquid texture) or `stone` (stone texture); chooses the Tinkers' fluid texture family and block material |
+| `type` | No | `molten` (default, metal texture), `liquid` (liquid texture) or `stone` (stone texture); chooses the Tinkers' fluid texture family and block material. The derived-name defaults follow `type`: `molten` and `stone` use `Molten %s` / `熔融%s`, `liquid` uses the bare material name |
 | `temperature` | No | Fluid temperature in Kelvin, default `1300` (vanilla lava); clamped to `0`–`100000` |
 | `luminosity` | No | Light level `0`–`15`, default `15` (vanilla lava) |
 | `density` | No | Density, default `3000` (vanilla lava); negative values make lighter-than-air fluids |
