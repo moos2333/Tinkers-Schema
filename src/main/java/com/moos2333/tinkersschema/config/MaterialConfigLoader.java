@@ -449,12 +449,13 @@ public final class MaterialConfigLoader {
                     TinkersSchema.LOGGER.warn("Trait part '{}' in material '{}' must be an array of trait ids", part, material.identifier);
                     continue;
                 }
+                String statPart = "all".equals(part.trim().toLowerCase(java.util.Locale.ROOT)) ? null : part.trim();
                 for (JsonElement trait : entry.getValue().getAsJsonArray()) {
                     if (trait == null || trait.isJsonNull() || !trait.isJsonPrimitive()) continue;
                     String traitId = trait.getAsString();
                     if (traitId.trim().isEmpty()) continue;
                     if (deferredTraits == null) deferredTraits = new ArrayList<>();
-                    deferredTraits.add(new DeferredTrait(material, traitId.trim(), part.trim()));
+                    deferredTraits.add(new DeferredTrait(material, traitId.trim(), statPart));
                 }
             }
             return;
