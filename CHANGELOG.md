@@ -3,7 +3,7 @@
 ## 0.9.2
 
 - Materials accept an optional `smeltery` flag: when `false`, no melting or casting recipes are registered for the material — no item melting or cast-back, no tool part melting or casting, and the material is not castable (the part builder route is unaffected). The inline fluid itself, if configured, is still created. Omitted, everything registers as before.
-- Materials accept an optional `values` block overriding the millibucket amount of item forms for that material, e.g. `"values": { "gem": 1000 }`. Overridden amounts apply to part-builder crafting, full item ID melting and the full-item-ID cast-back cycle; ore dictionary suffix sources keep Tinkers' standard smelting amounts in the smeltery (the part builder still uses the overridden value).
+- Materials accept an optional `base` value scaling the standard item form amounts with the ingot as the baseline (144): every form's amount scales by the same factor (e.g. `288` doubles all material amounts, `nugget` base/9, `block` ×9, `shard` /2, `fragment` /4, `gem` ×4.625). Scaling applies to part-builder crafting, full item ID melting and the full-item-ID cast-back cycle; fractional results round down for melting and up for casting and part building. Ore dictionary suffix sources keep Tinkers' standard smelting amounts in the smeltery.
 
 ## 0.9.1
 

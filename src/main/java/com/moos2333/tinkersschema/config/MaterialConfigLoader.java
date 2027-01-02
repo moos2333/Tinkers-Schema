@@ -60,6 +60,7 @@ public final class MaterialConfigLoader {
             Material.VALUE_Ingot, Material.VALUE_Nugget, Material.VALUE_Block,
             Material.VALUE_Shard, Material.VALUE_Fragment, Material.VALUE_Gem
     };
+    private static final int VALUE_BASE = Material.VALUE_Ingot;
     private static final Set<String> CASTING_SUFFIX_FORMS = new HashSet<>(Arrays.asList("ingot", "nugget", "block"));
     private static final int MAX_VALUE = Material.VALUE_Block * 1024;
 
@@ -129,15 +130,15 @@ public final class MaterialConfigLoader {
                     TinkersSchema.LOGGER.warn("Unknown item '{}' in material '{}'", deferred.itemId, deferred.material.identifier);
                     continue;
                 }
-                deferred.material.addItem(stack, 1, deferred.value);
+                deferred.material.addItem(stack, 1, deferred.castValue);
                 if (deferred.fluid != null) {
-                    TinkerRegistry.registerMelting(stack, deferred.fluid, deferred.value);
-                    if ("block".equals(deferred.form)) {
-                        TinkerRegistry.registerBasinCasting(stack, ItemStack.EMPTY, deferred.fluid, deferred.value);
+                    TinkerRegistry.registerMelting(stack, deferred.fluid, deferred.meltValue);
+                    if (deferred.form == FORM_BLOCK) {
+                        TinkerRegistry.registerBasinCasting(stack, ItemStack.EMPTY, deferred.fluid, deferred.castValue);
                     } else {
                         ItemStack cast = castForForm(deferred.form);
                         if (cast != null) {
-                            TinkerRegistry.registerTableCasting(stack, cast, deferred.fluid, deferred.value);
+                            TinkerRegistry.registerTableCasting(stack, cast, deferred.fluid, deferred.castValue);
                         }
                     }
                 }
@@ -156,9 +157,13 @@ public final class MaterialConfigLoader {
         return modifier instanceof ITrait ? (ITrait) modifier : null;
     }
 
-    private static ItemStack castForForm(String form) {
-        if ("ingot".equals(form)) return TinkerSmeltery.castIngot;
-        if ("nugget".equals(form)) return TinkerSmeltery.castNugget;
+    private static final int FORM_INGOT = 0;
+    private static final int FORM_NUGGET = 1;
+    private static final int FORM_BLOCK = 2;
+
+    private static ItemStack castForForm(int form) {
+        if (form == FORM_INGOT) return TinkerSmeltery.castIngot;
+        if (form == FORM_NUGGET) return TinkerSmeltery.castNugget;
         return null;
     }
 
@@ -199,9 +204,9 @@ public final class MaterialConfigLoader {
             logger.warn("Material '{}' has no usable stats; parts cannot be made from it", identifier);
         }
 
-        int[] formValues = resolveFormValues(config.getValues(), identifier, logger);
+        int[][] formValues = resolveFormValues(config.getBase(), identifier, logger);
         boolean smeltery = !Boolean.FALSE.equals(config.getSmeltery());
-        boolean hasItems = applyItems(material, config.getItems(), fluid, formValues, smeltery, logger, identifier);
+        boolean hasItems = applyItems(material, config.getItems(), fluid, formValues[0], formValues[1], smeltery, logger, identifier);
 
         if (fluid != null) {
             material.setFluid(fluid);
@@ -382,28 +387,28 @@ public final class MaterialConfigLoader {
         return any;
     }
 
-    private static int[] resolveFormValues(Map<String, Integer> overrides, String identifier, Logger logger) {
-        int[] values = FORM_VALUES.clone();
-        if (overrides == null || overrides.isEmpty()) return values;
-        for (Map.Entry<String, Integer> entry : overrides.entrySet()) {
-            String key = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
-            int form = formIndex(key);
-            Integer amount = entry.getValue();
-            if (form < 0) {
-                logger.warn("Unknown item form '{}' in values of material '{}'", entry.getKey(), identifier);
-                continue;
-            }
-            if (amount == null || amount.intValue() <= 0 || amount.intValue() > MAX_VALUE) {
-                logger.warn("Invalid value {} for item form '{}' in material '{}'; must be 1-{}", amount, key, identifier, MAX_VALUE);
-                continue;
-            }
-            values[form] = amount.intValue();
+    private static int[][] resolveFormValues(Integer base, String identifier, Logger logger) {
+        int[] melt = FORM_VALUES.clone();
+        int[] cast = FORM_VALUES.clone();
+        if (base == null) return new int[][]{melt, cast};
+        long scaledBase = base.longValue();
+        if (scaledBase <= 0 || scaledBase > MAX_VALUE) {
+            logger.warn("Invalid base value {} in material '{}'; must be 1-{}, using standard values", base, identifier, MAX_VALUE);
+            return new int[][]{melt, cast};
         }
-        return values;
+        if (scaledBase == VALUE_BASE) return new int[][]{melt, cast};
+        for (int i = 0; i < FORM_VALUES.length; i++) {
+            long scaled = scaledBase * FORM_VALUES[i];
+            melt[i] = (int) Math.min(MAX_VALUE, scaled / VALUE_BASE);
+            cast[i] = (int) Math.min(MAX_VALUE, (scaled + VALUE_BASE - 1) / VALUE_BASE);
+            if (melt[i] < 1) melt[i] = 1;
+            if (cast[i] < 1) cast[i] = 1;
+        }
+        return new int[][]{melt, cast};
     }
 
     private static boolean applyItems(Material material, Map<String, JsonElement> items, Fluid fluid,
-                                      int[] formValues, boolean smeltery,
+                                      int[] meltValues, int[] castValues, boolean smeltery,
                                       Logger logger, String identifier) {
         if (items == null || items.isEmpty()) return false;
         Set<String> suffixes = fluid != null && smeltery ? new HashSet<>(2) : null;
@@ -417,19 +422,19 @@ public final class MaterialConfigLoader {
             }
             List<String> values = itemSources(entry.getValue(), logger, key, identifier);
             if (values.isEmpty()) continue;
-            int formValue = formValues[form];
             boolean representative = "ingot".equals(key);
             for (String raw : values) {
                 String value = raw.trim();
                 if (value.isEmpty()) continue;
                 if (value.indexOf(':') >= 0) {
-                    deferItem(material, value, formValue, smeltery ? fluid : null, representative, key);
+                    deferItem(material, value, meltValues[form], castValues[form],
+                            smeltery ? fluid : null, representative, form);
                     representative = false;
                     any = true;
                     continue;
                 }
                 String ore = key + value;
-                material.addItem(ore, 1, formValue);
+                material.addItem(ore, 1, castValues[form]);
                 any = true;
                 if (representative) {
                     material.setRepresentativeItem(ore);
@@ -439,7 +444,7 @@ public final class MaterialConfigLoader {
                     if (CASTING_SUFFIX_FORMS.contains(key)) {
                         suffixes.add(value);
                     } else {
-                        TinkerRegistry.registerMelting(ore, fluid, formValue);
+                        TinkerRegistry.registerMelting(ore, fluid, meltValues[form]);
                     }
                 }
             }
@@ -511,9 +516,10 @@ public final class MaterialConfigLoader {
         deferredTraits.add(new DeferredTrait(material, traitId.trim(), null));
     }
 
-    private static void deferItem(Material material, String itemId, int value, Fluid fluid, boolean representative, String form) {
+    private static void deferItem(Material material, String itemId, int meltValue, int castValue,
+                                  Fluid fluid, boolean representative, int form) {
         if (deferredItems == null) deferredItems = new ArrayList<>();
-        deferredItems.add(new DeferredItem(material, itemId, value, fluid, representative, form));
+        deferredItems.add(new DeferredItem(material, itemId, meltValue, castValue, fluid, representative, form));
     }
 
     private static int formIndex(String key) {
@@ -526,15 +532,18 @@ public final class MaterialConfigLoader {
     private static final class DeferredItem {
         final Material material;
         final String itemId;
-        final int value;
+        final int meltValue;
+        final int castValue;
         final Fluid fluid;
         final boolean representative;
-        final String form;
+        final int form;
 
-        DeferredItem(Material material, String itemId, int value, Fluid fluid, boolean representative, String form) {
+        DeferredItem(Material material, String itemId, int meltValue, int castValue,
+                     Fluid fluid, boolean representative, int form) {
             this.material = material;
             this.itemId = itemId;
-            this.value = value;
+            this.meltValue = meltValue;
+            this.castValue = castValue;
             this.fluid = fluid;
             this.representative = representative;
             this.form = form;
