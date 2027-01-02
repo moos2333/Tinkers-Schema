@@ -61,6 +61,7 @@ public final class MaterialConfigLoader {
             Material.VALUE_Shard, Material.VALUE_Fragment, Material.VALUE_Gem
     };
     private static final Set<String> CASTING_SUFFIX_FORMS = new HashSet<>(Arrays.asList("ingot", "nugget", "block"));
+    private static final int MAX_VALUE = Material.VALUE_Block * 1024;
 
     private static List<DeferredItem> deferredItems;
     private static List<DeferredTrait> deferredTraits;
@@ -198,12 +199,16 @@ public final class MaterialConfigLoader {
             logger.warn("Material '{}' has no usable stats; parts cannot be made from it", identifier);
         }
 
-        boolean hasItems = applyItems(material, config.getItems(), fluid, logger, identifier);
+        int[] formValues = resolveFormValues(config.getValues(), identifier, logger);
+        boolean smeltery = !Boolean.FALSE.equals(config.getSmeltery());
+        boolean hasItems = applyItems(material, config.getItems(), fluid, formValues, smeltery, logger, identifier);
 
         if (fluid != null) {
             material.setFluid(fluid);
-            material.setCastable(true);
-            TinkerSmeltery.registerToolpartMeltingCasting(material);
+            if (smeltery) {
+                material.setCastable(true);
+                TinkerSmeltery.registerToolpartMeltingCasting(material);
+            }
         }
         Boolean override = config.getCraftableOverride();
         boolean craftable = Boolean.TRUE.equals(override) || (hasItems && !Boolean.FALSE.equals(override));
@@ -377,10 +382,31 @@ public final class MaterialConfigLoader {
         return any;
     }
 
+    private static int[] resolveFormValues(Map<String, Integer> overrides, String identifier, Logger logger) {
+        int[] values = FORM_VALUES.clone();
+        if (overrides == null || overrides.isEmpty()) return values;
+        for (Map.Entry<String, Integer> entry : overrides.entrySet()) {
+            String key = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
+            int form = formIndex(key);
+            Integer amount = entry.getValue();
+            if (form < 0) {
+                logger.warn("Unknown item form '{}' in values of material '{}'", entry.getKey(), identifier);
+                continue;
+            }
+            if (amount == null || amount.intValue() <= 0 || amount.intValue() > MAX_VALUE) {
+                logger.warn("Invalid value {} for item form '{}' in material '{}'; must be 1-{}", amount, key, identifier, MAX_VALUE);
+                continue;
+            }
+            values[form] = amount.intValue();
+        }
+        return values;
+    }
+
     private static boolean applyItems(Material material, Map<String, JsonElement> items, Fluid fluid,
+                                      int[] formValues, boolean smeltery,
                                       Logger logger, String identifier) {
         if (items == null || items.isEmpty()) return false;
-        Set<String> suffixes = fluid != null ? new HashSet<>(2) : null;
+        Set<String> suffixes = fluid != null && smeltery ? new HashSet<>(2) : null;
         boolean any = false;
         for (Map.Entry<String, JsonElement> entry : items.entrySet()) {
             String key = entry.getKey() != null ? entry.getKey().trim().toLowerCase(Locale.ROOT) : "";
@@ -391,13 +417,13 @@ public final class MaterialConfigLoader {
             }
             List<String> values = itemSources(entry.getValue(), logger, key, identifier);
             if (values.isEmpty()) continue;
-            int formValue = FORM_VALUES[form];
+            int formValue = formValues[form];
             boolean representative = "ingot".equals(key);
             for (String raw : values) {
                 String value = raw.trim();
                 if (value.isEmpty()) continue;
                 if (value.indexOf(':') >= 0) {
-                    deferItem(material, value, formValue, fluid, representative, key);
+                    deferItem(material, value, formValue, smeltery ? fluid : null, representative, key);
                     representative = false;
                     any = true;
                     continue;
@@ -409,7 +435,7 @@ public final class MaterialConfigLoader {
                     material.setRepresentativeItem(ore);
                     representative = false;
                 }
-                if (fluid != null) {
+                if (fluid != null && smeltery) {
                     if (CASTING_SUFFIX_FORMS.contains(key)) {
                         suffixes.add(value);
                     } else {

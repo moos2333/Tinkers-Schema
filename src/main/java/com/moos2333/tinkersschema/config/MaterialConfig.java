@@ -12,8 +12,10 @@ public final class MaterialConfig {
     private JsonElement name;
     private String color;
     private Map<String, JsonElement> items;
+    private Map<String, Integer> values;
     private JsonElement fluid;
     private Boolean craftable;
+    private Boolean smeltery;
     private Stats stats;
     private JsonElement traits;
     private Looks looks;
@@ -23,8 +25,10 @@ public final class MaterialConfig {
     public JsonElement getName() { return name; }
     public String getColor() { return color; }
     public Map<String, JsonElement> getItems() { return items; }
+    public Map<String, Integer> getValues() { return values; }
     public JsonElement getFluid() { return fluid; }
     public Boolean getCraftableOverride() { return craftable; }
+    public Boolean getSmeltery() { return smeltery; }
     public Stats getStats() { return stats; }
     public JsonElement getTraits() { return traits; }
     public Looks getLooks() { return looks; }
